@@ -219,7 +219,22 @@ check_claude() {
   say OK "claude ($(tilde "$dir/settings.json") is the current merge of the two settings files)"
 }
 
-for section in links local leaks brew vscode mise claude; do
+# --- keys: KEYS.md lists every key the configs bind, and nothing they don't (keys:check). Where
+# tmux can't run (Claude's sandbox, or no tmux of yours), keys:check skips the tmux rows with a
+# WARN; that isn't a failure.
+check_keys() {
+  local out
+  if out="$("$root/config/mise/tasks/keys/check" 2>&1)"; then
+    printf '%s\n' "$out" | grep '^WARN' || true            # a skipped tmux check, if any
+    say OK "keys (KEYS.md and the configs agree)"
+    return 0
+  fi
+  printf '%s\n' "$out" | grep -v '^OK'
+  say OFF "keys (fix KEYS.md or the config for each line above; \`mise run keys:check\` rechecks)"
+  return 1
+}
+
+for section in links local leaks brew vscode mise claude keys; do
   echo "== $section"
   "check_$section" || { status=1; failed="$failed $section"; }
 done

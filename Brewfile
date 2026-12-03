@@ -39,6 +39,8 @@ brew "gh"
 # --- Tools the tasks use
 # Polyglot runtime manager (asdf rust clone); runs every task, and installs node and bun
 brew "mise"
+# Tool for working with usage-spec CLIs; mise uses it for tab completion of tasks and their flags
+brew "usage"
 # Lightweight and flexible command-line JSON processor; the Claude settings tasks use it
 brew "jq"
 # Command-line pager for JSON data

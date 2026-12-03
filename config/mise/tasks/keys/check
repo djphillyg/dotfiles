@@ -1,0 +1,146 @@
+#!/bin/bash
+#MISE description="Check KEYS.md against the configs: every key it lists is bound, and every key you bound is listed"
+# Prints, and exits 1 if there are any:
+#   MISSING <app> <key>    KEYS.md lists it, but nothing binds it
+#   UNLISTED <app> <key>   a config file binds it, but KEYS.md doesn't list it
+# What it compares:
+#   tmux     every tmux row (mine and default) with what tmux binds after loading tmux.conf, in a
+#            throwaway server of its own. "Yours" are the bindings tmux doesn't have by default.
+#   kitty    the `mine` rows with the `map` lines in kitty.conf
+#   vs code  the `mine` rows with the "key" fields in vscode/keybindings.json
+#   yazi     the `mine` rows with the `on` fields in yazi's keymap.toml (and Enter, with the
+#            openers in yazi.toml, since that's where Enter's "open in micro" comes from)
+#   micro    the `mine` rows with the keys in micro's bindings.json
+# Overrides, to point it at other files: KEYS_FILE, TMUX_CONF, KITTY_CONF, VSCODE_KEYBINDINGS,
+# YAZI_KEYMAP, YAZI_CONF, MICRO_BINDINGS.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+keys_file="${KEYS_FILE:-$DOTFILES/KEYS.md}"
+tmux_conf="${TMUX_CONF:-$HOME/.config/tmux/tmux.conf}"
+kitty_conf="${KITTY_CONF:-$DOTFILES/config/kitty/kitty.conf}"
+vscode_keys="${VSCODE_KEYBINDINGS:-$DOTFILES/vscode/keybindings.json}"
+yazi_keymap="${YAZI_KEYMAP:-$DOTFILES/config/yazi/keymap.toml}"
+yazi_conf="${YAZI_CONF:-$DOTFILES/config/yazi/yazi.toml}"
+micro_keys="${MICRO_BINDINGS:-$DOTFILES/config/micro/bindings.json}"
+[ -r "$keys_file" ] || { echo "keys:check: can't read $keys_file" >&2; exit 2; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/keys-check.XXXXXX")" # every list is built here
+trap 'rm -rf "$tmp"' EXIT
+awk -f "$root/lib/keys-rows.awk" "$keys_file" > "$tmp/rows" # section, keys, does, kind
+
+# rows <section> [mine]: the keys of that section's rows (only the `mine` ones, if asked).
+rows() { awk -F'\t' -v s="$1" -v k="${2:-}" '$1 == s && (k == "" || $4 == k) { print $2 }' "$tmp/rows"; }
+
+# compare <app> <listed> <bound> [<listed-all>]: MISSING for each listed key that isn't bound,
+# UNLISTED for each bound key that isn't in <listed-all> (the listed keys, when it's not given).
+# Each file holds one key per line; the lines are compared exactly. (A `grep` that finds nothing
+# below is wrapped in `|| true`: an app with no keys of its own is fine.)
+compare() {
+  local app=$1 listed=$2 bound=$3 all=${4:-$2}
+  sort -u "$listed" > "$tmp/l"; sort -u "$bound" > "$tmp/b"; sort -u "$all" > "$tmp/a"
+  comm -23 "$tmp/l" "$tmp/b" | sed "s/^/MISSING $app /"
+  comm -13 "$tmp/a" "$tmp/b" | sed "s/^/UNLISTED $app /"
+}
+
+# lower: lowercase, for the apps whose keys aren't case-sensitive.
+lower() { tr '[:upper:]' '[:lower:]'; }
+
+: > "$tmp/out"
+
+# --- kitty: `map <key> <action>` lines.
+rows kitty mine | lower > "$tmp/kitty.listed"
+rows kitty | lower > "$tmp/kitty.all"
+awk '$1 == "map" { print tolower($2) }' "$kitty_conf" > "$tmp/kitty.bound"
+compare kitty "$tmp/kitty.listed" "$tmp/kitty.bound" "$tmp/kitty.all" >> "$tmp/out"
+
+# --- VS Code: "key" fields, after the // comment lines. KEYS.md writes a two-step key as
+# "Ctrl+Space then |"; VS Code writes it "ctrl+space shift+\", so: drop "then", | is shift+\.
+vscode_norm() { lower | sed -e 's/ then / /g' -e 's/|/shift+\\/g'; }
+rows "vs code" mine | vscode_norm > "$tmp/vscode.listed"
+rows "vs code" | vscode_norm > "$tmp/vscode.all"
+sed '/^[[:space:]]*\/\//d' "$vscode_keys" | { grep -o '"key"[[:space:]]*:[[:space:]]*"[^"]*"' || true; } |
+  sed -e 's/.*:[[:space:]]*"//' -e 's/"$//' -e 's/\\\\/\\/g' | lower > "$tmp/vscode.bound"
+compare "vs code" "$tmp/vscode.listed" "$tmp/vscode.bound" "$tmp/vscode.all" >> "$tmp/out"
+
+# --- yazi: `on = "O"` or `on = [ "g", "h" ]` (written "g h" in KEYS.md). Case matters in yazi.
+rows yazi mine > "$tmp/yazi.listed"
+rows yazi > "$tmp/yazi.all"
+{ grep -o 'on[[:space:]]*=[[:space:]]*\(\[[^]]*\]\|"[^"]*"\)' "$yazi_keymap" || true; } |
+  sed -e 's/^on[[:space:]]*=[[:space:]]*//' -e 's/[][",]/ /g' | awk '{ $1 = $1; print }' > "$tmp/yazi.bound"
+grep -q '^\[opener\]' "$yazi_conf" 2>/dev/null && echo Enter >> "$tmp/yazi.bound" # Enter's opener
+compare yazi "$tmp/yazi.listed" "$tmp/yazi.bound" "$tmp/yazi.all" >> "$tmp/out"
+
+# --- micro: the keys of bindings.json ("Alt-b": "WordLeft"), after the // comment lines.
+rows micro mine | lower > "$tmp/micro.listed"
+rows micro | lower > "$tmp/micro.all"
+sed '/^[[:space:]]*\/\//d' "$micro_keys" | { grep -o '"[^"]*"[[:space:]]*:' || true; } | sed -e 's/^"//' -e 's/"[[:space:]]*:$//' |
+  lower > "$tmp/micro.bound"
+compare micro "$tmp/micro.listed" "$tmp/micro.bound" "$tmp/micro.all" >> "$tmp/out"
+
+# --- tmux. The bindings come from two throwaway servers on sockets of their own, so no session
+# of yours is touched: one loads tmux.conf, the other nothing (tmux's defaults). Each binding is
+# "<table> <key>". A binding of yours is a line the defaults don't have, as is.
+# `@continuum-save-interval 0`: the throwaway server never saves over your saved sessions.
+tmux_keys() { # tmux_keys <file of list-keys lines>: "<table> <key>", one per line
+  awk '{ for (i = 1; i < NF; i++) if ($i == "-T") { k = $(i + 2); if (k ~ /^\\./) k = substr(k, 2); print $(i + 1) " " k; break } }' "$1"
+}
+tmux_ok=no
+if ! command -v tmux >/dev/null; then
+  echo "WARN tmux: no tmux command; skipped the tmux rows" >> "$tmp/out.warn"
+elif ! tmux list-sessions >/dev/null 2>&1; then
+  # Without your own tmux running, the plugin that restores sessions would restore them into the
+  # throwaway server, so it isn't started. In Claude's sandbox tmux can't start either.
+  echo "WARN tmux: no tmux of yours is running here; run this in your own tmux pane" >> "$tmp/out.warn"
+else
+  printf '%s\n' "set -g @continuum-save-interval '0'" "source-file \"$tmux_conf\"" > "$tmp/tmux.conf"
+  if tmux -L keyscheck -f "$tmp/tmux.conf" start-server \; list-keys > "$tmp/tmux.conf.keys" 2>/dev/null &&
+     tmux -L keysdefault -f /dev/null start-server \; list-keys > "$tmp/tmux.default.keys" 2>/dev/null; then
+    tmux_ok=yes
+  else
+    echo "WARN tmux: can't start a tmux server here; run this in your own pane" >> "$tmp/out.warn"
+  fi
+  tmux -L keyscheck kill-server 2>/dev/null || true    # end the throwaway servers, if they linger
+  tmux -L keysdefault kill-server 2>/dev/null || true
+fi
+if [ "$tmux_ok" = yes ]; then
+  tmux_keys "$tmp/tmux.conf.keys" > "$tmp/tmux.bound"                       # everything bound
+  grep -vxF -f "$tmp/tmux.default.keys" "$tmp/tmux.conf.keys" > "$tmp/tmux.mine.lines" || true
+  tmux_keys "$tmp/tmux.mine.lines" > "$tmp/tmux.mine"                       # the ones that are yours
+  # KEYS.md's way of writing a key, as tmux writes it: "prefix Alt+←" is "prefix M-Left", a key
+  # without "prefix" is in the root table, and the mouse words stand for tmux's mouse keys.
+  rows tmux | awk '
+    function norm(k) {
+      gsub(/Ctrl\+/, "C-", k); gsub(/Alt\+/, "M-", k); gsub(/Shift\+/, "S-", k)
+      gsub(/←/, "Left", k); gsub(/→/, "Right", k); gsub(/↑/, "Up", k); gsub(/↓/, "Down", k)
+      if (k == "Backspace") k = "BSpace"
+      return k
+    }
+    $0 == "drag"         { print "drag\tcopy-mode MouseDragEnd1Pane\tcopy-mode-vi MouseDragEnd1Pane"; next }
+    $0 == "click"        { print "click\tcopy-mode MouseDown1Pane\tcopy-mode-vi MouseDown1Pane"; next }
+    $0 == "double-click" { print "double-click\troot DoubleClick1Pane\tcopy-mode DoubleClick1Pane\tcopy-mode-vi DoubleClick1Pane"; next }
+    $0 == "triple-click" { print "triple-click\troot TripleClick1Pane\tcopy-mode TripleClick1Pane\tcopy-mode-vi TripleClick1Pane"; next }
+    $0 == "wheel"        { print "wheel\troot WheelUpPane"; next }
+    /^prefix /           { print $0 "\tprefix " norm(substr($0, 8)); next }
+                         { print $0 "\troot " norm($0) }
+  ' > "$tmp/tmux.rows" # "<as KEYS.md writes it> <TAB> <table key> [<TAB> <table key>…]"
+  # MISSING: a row none of whose tmux keys is bound.
+  awk -F'\t' 'NR == FNR { bound[$0] = 1; next }
+    { hit = 0; for (i = 2; i <= NF; i++) if ($i in bound) hit = 1; if (!hit) print "MISSING tmux " $1 }' \
+    "$tmp/tmux.bound" "$tmp/tmux.rows" >> "$tmp/out"
+  # UNLISTED: a binding of yours that no row stands for.
+  awk -F'\t' 'NR == FNR { for (i = 2; i <= NF; i++) listed[$i] = 1; next }
+    !($0 in listed) { print "UNLISTED tmux " $0 }' "$tmp/tmux.rows" "$tmp/tmux.mine" | sort -u >> "$tmp/out"
+fi
+
+[ -f "$tmp/out.warn" ] && cat "$tmp/out.warn"
+if [ -s "$tmp/out" ]; then
+  cat "$tmp/out"
+  exit 1
+fi
+say OK "keys (KEYS.md and the configs agree)"

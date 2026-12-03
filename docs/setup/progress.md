@@ -301,7 +301,7 @@ Phil is away until Task 23; the building Claude works around these and moves on.
 | 20 | Skills off iTerm2; H10 lab (phase 4 ends) | done (your Step 2 and the H10 lab open) | `lyypzmtk` |
 | 21 | `secret:add`, `secret:ls`, `secret:rm` | done | `xlyxkkwk`, `uxzmynzl` |
 | 22 | The five keys move (phase 5 ends) | waiting on Phil | |
-| 23 | `keys` and `keys:check` | not started | |
+| 23 | `keys` and `keys:check` | done (no tests, per Phil; `keys:check` passes on the real configs, and caught a broken copy) | the Task 23 commit |
 | 24 | Tip, menu, coach (phase 6 ends) | not started | |
 | 25 | `setup` and the removals | not started | |
 | 26 | From scratch and navigation checks (build ends) | not started | |

@@ -1,7 +1,7 @@
 # Keys
 
 The cheat sheet: every key you set up, and the app defaults worth learning. `prefix ?` in tmux
-opens it in a popup; `keys split` (from Task 23) searches it. Kind `mine` means one of this repo's
+opens it in a popup; `keys split` searches it. Kind `mine` means one of this repo's
 config files binds it; `default` means the app does it out of the box.
 
 How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let go, then X.
@@ -81,6 +81,7 @@ names of the sessions that have one, before the time. Going to the window (`pref
 
 | Keys | Does | Kind |
 |---|---|---|
+| `keys <words>` | search this cheat sheet (fzf), starting with your words: `keys split down` | mine |
 | `Ctrl+r` | search your command history (fzf); Enter puts the command on the prompt | mine |
 | `Ctrl+t` | find a file below this folder and type its path (fzf) | mine |
 | `Alt+c` | find a folder below this one and go into it (fzf) | mine |

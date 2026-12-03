@@ -1,0 +1,26 @@
+#!/bin/bash
+#MISE description="Search the cheat sheet (KEYS.md): fzf over every key, starting with your words typed in"
+#USAGE arg "[words]..." help="what to look for, e.g. split down"
+# The same as the shell's `keys` command (zsh/80-help.zsh), for any folder and any shell.
+# When the output isn't a terminal, it prints every matching row instead of opening fzf.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+file="${KEYS_FILE:-$DOTFILES/KEYS.md}"   # the cheat sheet; KEYS_FILE points elsewhere
+[ -r "$file" ] || { echo "keys: can't read $file" >&2; exit 1; }
+words="$*"                               # mise passes the words as the task's arguments
+
+# One aligned line per table row: "tmux      prefix -                  split down, in the same folder".
+rows="$(awk -f "$root/lib/keys-rows.awk" "$file" | awk -F'\t' '{ if ($1 == "branch sessions") $1 = "wt"; printf "%-8s  %-24s  %s\n", $1, $2, $3 }')"
+if ! command -v fzf >/dev/null; then
+  printf '%s\n' "$rows" | grep -i -- "$words" || true      # no fzf: a plain search
+elif [ -t 1 ]; then
+  printf '%s\n' "$rows" | fzf --query="$words" --height=60% --reverse --prompt='keys> ' --no-sort || true
+else
+  printf '%s\n' "$rows" | fzf --filter="$words" || true    # not a terminal: every match, no picker
+fi
