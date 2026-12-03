@@ -5,6 +5,11 @@
 # DOTFILES: the repo this file lives in (the folder above zsh/), found through the link.
 export DOTFILES="${${(%):-%x}:A:h:h}"
 
+# First, before anything else loads: in a new kitty window, start tmux (tmux-start.zsh). The
+# shell inside tmux is the one that loads the rest, so this outer shell doesn't do it twice.
+source "$DOTFILES/zsh/tmux-start.zsh"
+source "$DOTFILES/zsh/cached-init.zsh"                # cached_init, for 60-fzf.zsh (zprofile loads it too)
+
 # oh-my-zsh: the prompt theme and plugins.
 export ZSH="$HOME/.oh-my-zsh"                         # where oh-my-zsh is installed
 ZSH_THEME="robbyrussell"                              # the prompt: folder name and git branch

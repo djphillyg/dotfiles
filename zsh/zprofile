@@ -1,2 +1,5 @@
 # ~/.zprofile: read once by a login shell (each new terminal window), before ~/.zshrc.
-eval "$(/opt/homebrew/bin/brew shellenv zsh)" # puts Homebrew's programs on PATH, and sets HOMEBREW_* variables
+source "${${(%):-%x}:A:h}/cached-init.zsh"  # cached_init (this file's real folder, zsh/ in the repo, found through the link)
+# Homebrew's programs on PATH, and its HOMEBREW_* variables. The script `brew shellenv` prints is
+# saved and reused (cached-init.zsh); if that fails, brew runs as before.
+cached_init brew-shellenv /opt/homebrew/bin/brew shellenv zsh || eval "$(/opt/homebrew/bin/brew shellenv zsh)"

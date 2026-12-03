@@ -5,12 +5,23 @@
 # shown in Claude's shells, VS Code's terminal, or when the output isn't a terminal.
 if [[ -o interactive && -t 1 && -z ${CLAUDECODE:-} && $TERM_PROGRAM != vscode ]]; then
   () {
-    local -a tips
+    # Read in zsh itself ($(<file) reads a file without starting a program), not with awk and
+    # grep: two fewer program starts in every new shell.
+    local -a tips lines
+    local line on=0 tipfile=${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/tips
+    [[ -r $DOTFILES/KEYS.md ]] && lines=("${(@f)$(<$DOTFILES/KEYS.md)}")  # KEYS.md, one line each
     # "- `prefix z`: zoom" lines under "## Learning now", without the "- " and the backticks
-    tips=(${(f)"$(awk '/^## Learning now/ { on = 1; next } /^## / { on = 0 }
-                       on && /^- / { sub(/^- /, ""); gsub(/`/, ""); print }' "$DOTFILES/KEYS.md" 2>/dev/null)"})
-    [[ -r ${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/tips ]] &&
-      tips+=(${(f)"$(grep -v '^[[:space:]]*$' "${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/tips")"})
+    for line in $lines; do
+      if [[ $line == '## Learning now'* ]]; then on=1          # the list starts
+      elif [[ $line == '## '* ]]; then on=0                     # the next heading ends it
+      elif (( on )) && [[ $line == '- '* ]]; then tips+=("${${line#- }//\`/}")  # a tip
+      fi
+    done
+    if [[ -r $tipfile ]]; then
+      for line in "${(@f)$(<$tipfile)}"; do                  # the local tips file, one tip per line
+        [[ $line == *[^[:space:]]* ]] && tips+=("$line")     # leaving out blank lines
+      done
+    fi
     (( $#tips )) && print -P "%F{cyan}tip:%f ${tips[RANDOM % $#tips + 1]//\%/%%}"  # %% : a % in a tip prints as is
   }
 fi
