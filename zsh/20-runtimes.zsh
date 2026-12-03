@@ -1,11 +1,7 @@
-# 20-runtimes.zsh: language runtimes and version managers. node and bun now come from mise
-# (config/mise/config.toml), whose activation at the bottom puts them first on PATH. nvm and the
-# bun lines stay until Task 25 decides on removing Homebrew's node and bun.
-
-# nvm, the Node version manager, installed by Homebrew.
-export NVM_DIR="$HOME/.nvm"                                                              # where nvm keeps Node versions
-[ -s "$(brew --prefix)/opt/nvm/nvm.sh" ] && \. "$(brew --prefix)/opt/nvm/nvm.sh"         # loads nvm itself
-[ -s "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm" ] && \. "$(brew --prefix)/opt/nvm/etc/bash_completion.d/nvm" # tab completion for nvm
+# 20-runtimes.zsh: language runtimes and version managers. node and bun come from mise
+# (config/mise/config.toml), whose activation at the bottom puts them first on PATH. mise also
+# switches node per folder, so nvm isn't loaded. The bun lines stay until Task 25 decides on
+# removing Homebrew's node and bun.
 
 # bun, the JavaScript runtime.
 export BUN_INSTALL="$HOME/.bun"          # where bun is installed

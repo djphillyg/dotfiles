@@ -35,8 +35,8 @@ To open the coach again later: `cd ~/repos/dotfiles && mise run coach`.
 4. `cd ~/repos/dotfiles && mise trust && mise run setup`
 
 `setup` installs oh-my-zsh, shows `install --dry-run` and then installs, sets up the local folder,
-installs the Brewfile, the global runtimes, Claude Code and VS Code's extensions, writes Claude's
-settings, and ends with `doctor`.
+installs the Brewfiles (the repo's and the local one), the global runtimes, Claude Code and VS
+Code's extensions, writes Claude's settings, and ends with `doctor`.
 
 ### Then, by hand
 
@@ -54,8 +54,8 @@ settings, and ends with `doctor`.
 |---|---|
 | `mise run doctor` | checks that everything is linked, installed and in effect, and that nothing private is in the repo |
 | `mise run local` | shows what's in the local folder and whether each piece is in effect |
-| `mise run capture` | rewrites the Brewfile and `vscode/extensions.txt` from what this Mac has installed; review with `jj diff --git` |
-| `mise run brew:audit` | lists what's installed but not in the Brewfile, and what's in it but not installed |
+| `mise run capture` | writes what this Mac has installed beyond the repo's Brewfile into `~/.config/local-overrides/Brewfile`, and rewrites `vscode/extensions.txt`; review with `jj diff --git`. The repo's Brewfile, the programs every Mac gets, is edited by hand |
+| `mise run brew:audit` | lists what's installed but in neither Brewfile, and what's in one but not installed |
 | `mise run claude:settings` | rewrites `~/.claude/settings.json` from `claude/settings.json` and the local `claude-settings.json`; it stops and names the keys if Claude or you changed the live file since |
 | `keys` (or `mise run keys`) | search the cheat sheet: type "split down" to find the key |
 | `mise run secret:add NAME` | stores a key for the current repo; you type the value, and it isn't shown. `--global` stores it for every folder; `--dry-run` names the files first |

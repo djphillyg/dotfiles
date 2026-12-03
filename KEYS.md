@@ -82,7 +82,7 @@ names of the sessions that have one, before the time. Going to the window (`pref
 | `Ctrl+r` | search your command history (fzf); Enter puts the command on the prompt | mine |
 | `Ctrl+t` | find a file below this folder and type its path (fzf) | mine |
 | `Alt+c` | find a folder below this one and go into it (fzf) | mine |
-| `z conf` | jump to the folder you use most whose path matches "conf" (zoxide) | mine |
+| `z dot` | jump to the folder you use most whose path matches "dot" (zoxide) | mine |
 | `zi` | pick a folder you've used from a list (zoxide) | mine |
 | `claude` | resume this folder's last conversation; `claude --new` starts a new one | mine |
 | `clear` | clear the screen and the scrollback | mine |

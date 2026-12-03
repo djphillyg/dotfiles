@@ -1,7 +1,9 @@
 #!/bin/bash
-#MISE description="Rewrite the Brewfile and vscode/extensions.txt from what this Mac has installed"
+#MISE description="Write this Mac's extra Homebrew programs into the local Brewfile, and vscode/extensions.txt, from what's installed"
 #USAGE flag "-n --dry-run" help="Print which files would change, and change nothing"
-# Afterwards, review the change with `jj diff --git Brewfile vscode/extensions.txt`.
+# The repo's Brewfile is the shared list, edited by hand: capture reads it and never changes it.
+# Everything else Homebrew has installed goes into ~/.config/local-overrides/Brewfile.
+# Afterwards, review the extensions with `jj diff --git vscode/extensions.txt`.
 set -euo pipefail
 
 # Find this repo's root (the folder holding `manifest`) and load the shared helpers.
@@ -12,22 +14,34 @@ while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # 
 
 command -v brew >/dev/null || { echo "capture: no \`brew\` command; install Homebrew first (README, step 1)" >&2; exit 1; }
 command -v code >/dev/null || { echo "capture: no \`code\` command; in VS Code run 'Shell Command: Install code in PATH'" >&2; exit 1; }
+[ -f "$BREWFILE" ] || { echo "capture: no $BREWFILE" >&2; exit 2; }
+[ -d "$LOCAL_OVERRIDES" ] || { echo "capture: no $(tilde "$LOCAL_OVERRIDES")/ yet; run \`mise run local:init\` first" >&2; exit 1; }
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/capture.XXXXXX")" # the new files are built here, then moved in
 trap 'rm -rf "$tmp"' EXIT
 
-# The Brewfile: a fixed header, then brew's dump. brew adds a description comment above each line
-# (Homebrew 7 always does; its old --describe flag is gone). Taps, formulae and casks only:
-# VS Code extensions are in vscode/extensions.txt, node and npm tools in config/mise/config.toml.
+# The local Brewfile: a fixed header, then each entry of brew's dump that the repo's Brewfile
+# doesn't have. brew adds a description comment above each line (Homebrew 7 always does; its old
+# --describe flag is gone). Taps, formulae and casks only: VS Code extensions are in
+# vscode/extensions.txt, node and npm tools in config/mise/config.toml.
+# HOMEBREW_NO_AUTO_UPDATE=1: no `brew update` first; the dump only reads what's installed.
+HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --file=- --taps --formulae --casks > "$tmp/dump" ||
+  { echo "capture: brew bundle dump failed; nothing was changed" >&2; exit 1; }
 {
-  echo "# Brewfile: the Homebrew programs and apps on this Mac. \`mise run brew:install\` installs them."
-  echo "# \`mise run capture\` rewrites this file from what's installed, and \`mise run brew:audit\` lists"
-  echo "# the differences. Each description comment comes from Homebrew."
-  # HOMEBREW_NO_AUTO_UPDATE=1: no `brew update` first; the dump only reads what's installed.
-  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --file=- --taps --formulae --casks > "$tmp/dump" ||
-    { echo "capture: brew bundle dump failed; nothing was changed" >&2; exit 1; }
-  # brew writes no description for a tap, so give each tap line one.
-  awk '/^tap / && prev !~ /^#/ { print "# a tap: an extra collection of formulae, from GitHub" } { print; prev = $0 }' "$tmp/dump"
+  echo "# ~/.config/local-overrides/Brewfile: the Homebrew programs and apps on this Mac beyond the"
+  echo "# repo's shared Brewfile. Never in the repo. \`mise run capture\` rewrites it from what's"
+  echo "# installed; \`mise run brew:install\` installs it along with the shared one. To share an"
+  echo "# entry, move its two lines into the repo's Brewfile. Each description comes from Homebrew."
+  awk '
+    # The first file, the repo Brewfile: remember each entry by its kind and name ("brew jq").
+    NR == FNR { if ($1 ~ /^(tap|brew|cask)$/) { n = $2; gsub(/[",]/, "", n); shared[$1 " " n] = 1 }; next }
+    # The second file, the dump: a comment waits for the entry below it.
+    /^#/ { note = note $0 "\n"; next }
+    # An entry: kept, with its comment, unless the repo Brewfile has it.
+    { n = $2; gsub(/[",]/, "", n); if (!(($1 " " n) in shared)) printf "%s%s\n", note, $0; note = "" }
+  ' "$BREWFILE" "$tmp/dump" |
+    # brew writes no description for a tap, so give each tap line one.
+    awk '/^tap / && prev !~ /^#/ { print "# a tap: an extra collection of formulae, from GitHub" } { print; prev = $0 }'
 } > "$tmp/Brewfile"
 
 # The VS Code extensions, one ID per line, after a fixed header.
@@ -38,18 +52,18 @@ trap 'rm -rf "$tmp"' EXIT
 } > "$tmp/extensions.txt"
 
 # Move each new file in, or print that it would change.
-for pair in "Brewfile:Brewfile" "extensions.txt:vscode/extensions.txt"; do
+for pair in "Brewfile:$LOCAL_BREWFILE" "extensions.txt:$DOTFILES/vscode/extensions.txt"; do
   new="$tmp/${pair%%:*}" file="${pair#*:}"
-  if cmp -s "$new" "$DOTFILES/$file"; then
-    say OK "$file (no change)"
+  if cmp -s "$new" "$file"; then
+    say OK "$(tilde "$file") (no change)"
     continue
   fi
-  say WRITE "$file"
-  run cp "$new" "$DOTFILES/$file"
+  say WRITE "$(tilde "$file")"
+  run cp "$new" "$file"
 done
 
 if [ "$dry_run" = true ]; then echo "(dry run: nothing was changed)"; exit 0; fi
-# What changed, for review with `jj diff --git`. Skipped outside a jj repo (the tests).
+# What changed in the repo, for review with `jj diff --git`. Skipped outside a jj repo (the tests).
 if (cd "$DOTFILES" && jj root >/dev/null 2>&1); then
-  (cd "$DOTFILES" && jj diff --stat Brewfile vscode/extensions.txt)
+  (cd "$DOTFILES" && jj diff --stat vscode/extensions.txt)
 fi

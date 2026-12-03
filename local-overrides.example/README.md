@@ -20,6 +20,7 @@ and fill in what you need.
 | `claude-settings.json` | Claude Code settings for this Mac or client | `mise run claude:settings`, which merges it into `~/.claude/settings.json` | when that task runs |
 | `CLAUDE.md` | instructions for Claude about this Mac or client | the `@` import at the end of `~/.claude/CLAUDE.md` | every Claude session |
 | `mise.toml` | global mise settings and tools for this Mac only (mode 600) | the link `~/.config/mise/config.local.toml` | every mise command |
+| `Brewfile` | Homebrew programs and apps for this Mac only, beyond the repo's Brewfile; `mise run capture` writes it | `mise run brew:install` and `brew:audit`, which join it to the repo's | when those tasks run |
 | `skills/<name>/` | Claude skills for this Mac or client only | `mise run local:init`, which links each into `~/.claude/skills/` | every Claude session |
 
 Two lines are live from the start, and both are markers: `export LOCAL_OVERRIDES_ZSH=1` in

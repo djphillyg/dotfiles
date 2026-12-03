@@ -82,9 +82,11 @@ Phil's repo is public, at `djphillyg/dotfiles`.
    designed and built, and the coach reads it.
 2. **`LEARNING.md`** is their learning log now: keep its header, and replace the dated entry with
    today's date and "- tried: nothing yet".
-3. **The Brewfile** is Phil's list of programs and apps. Go through it with the user, a section at a
-   time, and drop what they don't want. Keep what the setup itself needs: mise, jj, gh, tmux,
-   kitty, the font kitty uses, fzf, zoxide, yazi, micro, glow and delta.
+3. **The Brewfile** lists only the programs and apps the setup itself uses, in sections. Go
+   through it with the user. The containers section (docker, docker-compose, colima) and the VS
+   Code cask are the only ones they might not want; everything else the setup needs. Programs of
+   their own go in their local Brewfile, `~/.config/local-overrides/Brewfile`, which step 5
+   writes for them with `mise run capture`.
 4. **VS Code.** `vscode/settings.json` and `vscode/keybindings.json` are Phil's. If the user has their
    own (step 1), ask: keep theirs (copy them over Phil's in `vscode/`), or try Phil's. Either way,
    `install --force` puts their old files in the backups.
@@ -120,7 +122,10 @@ Each step: the dry run, then the real thing.
    stops because `~/.claude/settings.json` has settings of the user's own, move the ones they want
    into the local `claude-settings.json`, then run it with `--force` (the old file is backed up).
 8. **VS Code's extensions:** `mise run vscode:install --dry-run`, then `mise run vscode:install`.
-9. **The check:** `mise run doctor`. Fix anything it marks, apart from what it explains away (for
+9. **What they already had:** `mise run capture --dry-run`, then `mise run capture`. It writes
+   the Homebrew programs they had before into their local Brewfile, and adds their own VS Code
+   extensions to `vscode/extensions.txt`. Without it, the doctor's brew check marks each one.
+10. **The check:** `mise run doctor`. Fix anything it marks, apart from what it explains away (for
    example, the tmux warning until kitty starts a fresh tmux).
 
 Then the first commit, of the changes from step 4: `jj commit -m "Make it mine"`.

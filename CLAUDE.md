@@ -44,7 +44,8 @@ plan is `docs/superpowers/plans/2026-12-02-dotfiles-build.md`; build sessions st
 | a CLI from npm or pipx | `config/mise/config.toml` |
 | Python | uv, as today |
 | a language only some repos use | that repo's `mise.toml` |
-| any other program or app | `Brewfile` |
+| any other program or app the setup needs on every Mac | `Brewfile`, by hand |
+| a program or app for one job, client or Mac | `~/.config/local-overrides/Brewfile`, via `mise run capture` |
 | a VS Code extension | `vscode/extensions.txt`, via `mise run capture` |
 | something that updates itself (Claude Code) | a task step |
 | tmux plugins | `tmux.conf` |

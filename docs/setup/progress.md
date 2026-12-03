@@ -536,6 +536,15 @@ record's Decision column.
   `ui.merge-editor = "vscode"` needed no definition.
 - **2026-12-02 (Phase 1 end):** the Decision column of the decision record now says
   "Built (Task N)" for each row Phase 1 built.
+- **2026-12-03 (after Task 22):** the Brewfile is split in two, at Phil's request ("why is the
+  Brewfile so bloated?"). The repo's Brewfile is hand-edited and lists only what the setup uses,
+  plus docker, docker-compose and colima, which Phil chose to share. The `docker` client was
+  added: colima needs it, and this Mac had none. Everything else installed goes in
+  `~/.config/local-overrides/Brewfile`, which `capture` writes: the dump minus the repo's
+  entries. `brew:install` and `brew:audit` join the two files. nvm and direnv came out of the
+  zsh files: mise manages node and per-folder settings, and no repo here has a `.envrc` or
+  `.nvmrc`. Nothing was uninstalled; Homebrew's node, bun, nvm, iTerm2 and the rest stay
+  installed, listed in the local Brewfile, until Phil says to remove them (Task 25).
 
 ## Work check
 

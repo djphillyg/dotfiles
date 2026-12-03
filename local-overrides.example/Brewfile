@@ -1,0 +1,4 @@
+# ~/.config/local-overrides/Brewfile: the Homebrew programs and apps on this Mac beyond the
+# repo's shared Brewfile. Never in the repo. `mise run capture` rewrites it from what's
+# installed; `mise run brew:install` installs it along with the shared one. To share an
+# entry, move its two lines into the repo's Brewfile. Each description comes from Homebrew.

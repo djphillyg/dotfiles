@@ -160,6 +160,20 @@ brew_missing() {
   printf '%s\n' "$out" | awk '$1 == "→" { print $3 }' # from "→ Formula hello needs to be installed."
 }
 
+# The two Brewfiles: the repo's, which every Mac with this setup gets, and the local folder's,
+# with this Mac's own extras (`capture` writes it). brew reads one file at a time, so the brew
+# tasks join them into one first.
+BREWFILE="$DOTFILES/Brewfile"                # shared: edited by hand
+LOCAL_BREWFILE="$LOCAL_OVERRIDES/Brewfile"   # this Mac only: written by `mise run capture`
+
+# brewfiles_joined <out>: writes the repo's Brewfile into <out>, then the local one if it's there.
+# Returns 2 when the repo's Brewfile is missing.
+brewfiles_joined() {
+  [ -f "$BREWFILE" ] || { echo "no $BREWFILE" >&2; return 2; }
+  cat "$BREWFILE" > "$1"
+  if [ -f "$LOCAL_BREWFILE" ]; then cat "$LOCAL_BREWFILE" >> "$1"; fi
+}
+
 # --- Claude's settings (for tasks/claude/settings and doctor; both run after brew:install, so jq
 # is there). The jq functions are in lib/claude-settings.jq.
 
