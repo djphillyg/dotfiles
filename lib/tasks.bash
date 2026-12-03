@@ -157,7 +157,7 @@ brew_missing() {
     printf '%s\n' "$out" | grep '^Error:' >&2
     return 2
   fi
-  printf '%s\n' "$out" | awk '$1 == "→" { print $3 }' # from "→ Formula hello needs to be installed."
+  printf '%s\n' "$out" | awk '$1 == "→" && /needs to be installed/ { print $3 }' # "→ Formula hello needs to be installed.", not "→ JSON API …" (a download)
 }
 
 # The two Brewfiles: the repo's, which every Mac with this setup gets, and the local folder's,
