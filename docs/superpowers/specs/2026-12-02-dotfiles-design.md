@@ -4,7 +4,7 @@ Date: 2026-12-02. Status: approved by Phil on 2026-12-02.
 
 This design is read with two companion files:
 
-- `docs/brainstorm/01-synthesis.md` explains how Setup A's repo (`~/repos/dotfiles`)
+- `docs/brainstorm/01-synthesis.md` explains how Setup A's repo (`~/repos/setup-a-dotfiles`)
   and Setup B's repo (`~/repos/dotf/dotfiles`) work, and what is on this Mac
   today. Its section 8 lists facts tested on this Mac.
 - `docs/brainstorm/02-feature-inventory.md` is the decision record. Every
@@ -128,7 +128,7 @@ Any of these makes the project a failure, even if everything else works.
     bash 3.2.
 - **Setup B's manifest decides where files go,** with `link`, `each` and `seed`
   modes, `--dry-run` and `--force` (A2–A5).
-- **Where the repo lives.** It sits at `~/repos/config-files`. It's a private
+- **Where the repo lives.** It sits at `~/repos/dotfiles`. It's a private
   GitHub repo, reached through Phil's ssh alias for his GitHub identity. jj is
   colocated with git. Use jj for version control, with Phil's `phil-`
   bookmark prefix (his `jj` skill).
@@ -228,7 +228,7 @@ All decided with Phil on 2026-12-02.
 ### 8.1 Repo layout
 
 ```
-config-files/
+dotfiles/
   README.md                   the bootstrap (section 8.3) and the everyday commands
   CLAUDE.md                   rules for editing this repo (A17) and where a new dependency goes (A12)
   mise.toml                   [task_config] includes = ["tasks"]
@@ -345,10 +345,10 @@ breaks the link this way.
 1. Install Homebrew with its one-line installer. It installs Apple's command
    line tools as well.
 2. `brew install mise`
-3. Get GitHub access, then clone to `~/repos/config-files`. A new Mac has no
+3. Get GitHub access, then clone to `~/repos/dotfiles`. A new Mac has no
    ssh key, so either `gh auth login` and clone over HTTPS, or make the key
    and alias first.
-4. `cd ~/repos/config-files && mise trust && mise run setup`
+4. `cd ~/repos/dotfiles && mise trust && mise run setup`
 
 **`setup` runs these steps in order:**
 
@@ -623,7 +623,7 @@ comment. Here it is by purpose:
   - **Its last line** imports `@~/.config/local-overrides/CLAUDE.md`, for
     client-specific instructions.
 - **Settings** (H2). `claude:settings` generates `~/.claude/settings.json`,
-  using Setup A's approach from `~/repos/dotfiles/make.sh` (about lines
+  using Setup A's approach from `~/repos/setup-a-dotfiles/make.sh` (about lines
   195–280):
   - It deep-merges two files:
     - `claude/settings.json`, which is portable: model, theme,

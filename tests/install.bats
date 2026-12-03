@@ -29,7 +29,7 @@ run_install() { DOTFILES="$FIX" DOTFILES_MANIFEST="$MANIFEST" run_task install "
 
 @test "link --force: the real file moves to the dated backup folder, then links" {
   echo mine > "$HOME/.zshrc"; run_install --force
-  [ -L "$HOME/.zshrc" ]; [ "$(cat "$HOME"/.local/state/config-files/backups/*/.zshrc)" = mine ]
+  [ -L "$HOME/.zshrc" ]; [ "$(cat "$HOME"/.local/state/dotfiles/backups/*/.zshrc)" = mine ]
 }
 
 @test "link: a link pointing somewhere else is repointed" {

@@ -18,20 +18,20 @@ details or key values in it.
   and `~/.config/jj/conf.d/local.toml`. `~/.zshrc` and `~/.zprofile` link into the repo; the
   client lines (`utilbox`, the second remote-box helper, `claude-sso`, `claude-login`, Java 17,
   the cache folder, the reminder, `source ~/.secrets.zsh`) are in the local `zshrc`. The old
-  files are in `~/.local/state/config-files/backups/20261202-145749/`. A new shell has the same
+  files are in `~/.local/state/dotfiles/backups/20261202-145749/`. A new shell has the same
   functions, aliases, exports and PATH as before, plus `DOTFILES` and `LOCAL_OVERRIDES_ZSH`.
 - **Task 6, live:** `~/.config/git/config`, `~/.config/git/ignore` and `~/.config/jj/config.toml`
   link into the repo. The identity is in the local `gitconfig` (plus `gitconfig-work`) and
   `jj.toml`. `~/.ssh/config` is the repo's seed (an `Include` of the local `ssh_config`, then
   `github.com`); the work hosts and the second GitHub alias moved, unchanged, to the local
   `ssh_config`. Today's `~/.ssh/config` and `~/.gitconfig` are in
-  `~/.local/state/config-files/backups/20261202-152412-task6/`; the old git ignore and jj config
+  `~/.local/state/dotfiles/backups/20261202-152412-task6/`; the old git ignore and jj config
   in `…/backups/20261202-152414/`. Both GitHub aliases still authenticate.
 - **Task 7, live:** VS Code's `settings.json` and `keybindings.json` link into `vscode/` (same
   values as before, now with a comment on each line). `jj`, `pr-review`, `review-branches` and
   `prune-merged-worktrees` link from `claude/skills/`; `worker-supervisor` lives in the local
   `skills/` and is linked back. The other skills in `~/.claude/skills` are untouched. The old
-  files and folders are in `~/.local/state/config-files/backups/20261202-153535/`.
+  files and folders are in `~/.local/state/dotfiles/backups/20261202-153535/`.
   `config/tmux/tmux.conf` is a copy of `~/.tmux.conf`, not linked until Task 10.
   `vscode/extensions.txt` lists the 44 extensions; `mise run vscode:install` installs any missing.
 - **Task 8:** `Brewfile` (1 tap, 25 formulae, 4 casks, each with a comment) was dumped from this
@@ -39,7 +39,7 @@ details or key values in it.
   Brewfile and `vscode/extensions.txt` from what's installed. Nothing in `~` changed.
 - **Task 9, live:** `~/.config/kitty/` holds links to `kitty.conf` and the two theme files
   (`light-theme.auto.conf`, `dark-theme.auto.conf`); kitty's own commented-out default
-  `kitty.conf` is in `~/.local/state/config-files/backups/20261202-161409/`. The font cask
+  `kitty.conf` is in `~/.local/state/dotfiles/backups/20261202-161409/`. The font cask
   `font-jetbrains-mono-nerd-font` is installed. In kitty (outside tmux), `ssh` sends
   `TERM=xterm-256color`. The local `mise.toml` has one `[env]` line that makes `brew bundle` skip
   azure-cli (see Waiting on Phil).
@@ -47,7 +47,7 @@ details or key values in it.
   Alt+arrows, your mouse copy bindings, kitty features, dimmed inactive panes, the status bar,
   the plugins). tpm, prefix-highlight, resurrect and continuum are cloned into
   `~/.config/tmux/plugins/`. `~/.tmux.conf` moved to
-  `~/.local/state/config-files/backups/20261202-162758-task10/`. **The running tmux still has
+  `~/.local/state/dotfiles/backups/20261202-162758-task10/`. **The running tmux still has
   the old config**: Claude may not restart or reload it, so `mise run local` says tmux.conf is
   "not wired yet … restart tmux to load it" until you do (Waiting on Phil).
 - **Task 11, live:** a new kitty window (or iTerm2 window) starts tmux by itself: a fresh
@@ -247,7 +247,7 @@ Phil is away until Task 23; the building Claude works around these and moves on.
     `ctrl+e`, then `set colorscheme ` and Tab. That rewrites `config/micro/settings.json`
     without its comments; tell Claude the name instead and it will set it.
 - **Task 14, Step 3:** in a folder with history, plain `claude` resumes it; `Ctrl-R` searches
-  your history; `cd ~/repos/config-files` once, then `z conf` from anywhere jumps there.
+  your history; `cd ~/repos/dotfiles` once, then `z conf` from anywhere jumps there.
   (`Alt-C` in kitty needs Option to act as Alt: see the Task 13 note.)
 - **Task 12, Step 3:** after tmux runs the new config, press `prefix ?`: the cheat sheet
   appears, and `q` closes it.
@@ -467,7 +467,7 @@ record's Decision column.
   shell in the branch folder when Claude exits. `review-branches` now also prints the launch
   commands when it couldn't open a window (it said "below" but printed nothing).
 - **2026-12-02 (Task 20):** the local `writing-style` matched the plugin's copy file for file,
-  so it moved to the backups (`~/.local/state/config-files/backups/…-task20/`), not deleted;
+  so it moved to the backups (`~/.local/state/dotfiles/backups/…-task20/`), not deleted;
   moving it back restores it. The local `worker-supervisor` files were backed up before the edit.
 - **2026-12-02 (Task 19):** Setup A's five 🔴 scripts are ported as they were, with two guards: each
   always exits 0, so Claude never shows a hook error, and the clear hook does nothing if the tmux

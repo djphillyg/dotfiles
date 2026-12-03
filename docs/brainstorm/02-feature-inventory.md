@@ -23,7 +23,7 @@ together. Later Claude sessions read this file instead of asking again.
 | A1 | All automation is mise tasks in `tasks/`, with `#MISE` / `#USAGE` headers so `mise tasks` documents them | I | Yes | Your must-have, and the pattern your work repo already uses (`check:lint`, `app:api`) | Built (Task 1). |
 | A2 | A manifest at the top of the install task lists every repo file and its home path | I | Yes | One place to read what goes where | Built (Task 2): the manifest is its own file, `manifest`, at the repo root. |
 | A3 | Link modes: `link`; `each` (the folder stays real, its children are linked); `seed` (copied once) | I | Yes | `each` for skills and kitty, `seed` for the ssh config | Built (Task 2). |
-| A4 | `--dry-run` shows every change; `--force` moves a real file to `.bak` first | I | Yes | Safer than Setup A's silent backup | Built (Task 2): `--force` moves the file to `~/.local/state/config-files/backups/<time>/`, not `.bak`. |
+| A4 | `--dry-run` shows every change; `--force` moves a real file to `.bak` first | I | Yes | Safer than Setup A's silent backup | Built (Task 2): `--force` moves the file to `~/.local/state/dotfiles/backups/<time>/`, not `.bak`. |
 | A5 | Remove dangling links that point into the repo | G, I | Yes | | Built (Task 2). |
 | A6 | `~/.config` stays a real folder; only tracked app folders are linked into it | G | Yes | | Built (Task 2). |
 | A7 | Only tracked files get linked | G | Yes | Scratch files never end up in `~` | Built (Task 2). |
@@ -56,7 +56,7 @@ together. Later Claude sessions read this file instead of asking again.
 | B2 | Keep your plugins `git gh uv node npm pip`; drop `nvm`, `wd` and `direnv` (the plugin and the brew formula) | Y | Adapt | nvm has no node versions installed; `wd` never shows up in your history; no repo of yours has an `.envrc`, and mise loads env itself | |
 | B3 | zshrc sources `zsh/*.zsh` from the repo, one file per topic | G | Yes | Your 170-line zshrc becomes small files: paths, claude, tmux, work, aliases | Built (Task 5). |
 | B4 | fzf, plus its keys: `Ctrl-R` fuzzy history, `Ctrl-T` find a file, `Alt-C` jump into a folder | G | Yes | `wt` needs fzf anyway, and `Ctrl-R` is the most useful single key here | Built (Task 14). |
-| B5 | zoxide: `z conf` jumps to `~/repos/config-files` | I | Yes | `cd` is your top command (758 times) | Built (Task 14). |
+| B5 | zoxide: `z conf` jumps to `~/repos/dotfiles` | I | Yes | `cd` is your top command (758 times) | Built (Task 14). |
 | B6 | Plain `claude` resumes this folder's last conversation; `claude --new` starts fresh | G | Yes | Your #2 command (505). With one worktree per branch, that's resume per branch | Built (Task 14). |
 | B7 | Typo aliases: `cladue`, `laude` → `claude` | Y | Yes | 11 typos in your history | Built (Task 14). |
 | B8 | Claude wrapper extras: name the tmux window `claude:<folder>`; `JJ_EDITOR=false` | I | Adapt | Folded into B6. `JJ_EDITOR` is already in your Claude settings | Built (Task 14): the window name; `JJ_EDITOR` was already in Claude's settings. |

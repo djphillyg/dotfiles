@@ -68,7 +68,7 @@ BACKUP_DIR=""
 # path relative to ~. Returns 1 if something already sits at the backup path.
 backup_path() {
   local from="$1" rel to
-  [ -n "$BACKUP_DIR" ] || BACKUP_DIR="$HOME/.local/state/config-files/backups/$(date +%Y%m%d-%H%M%S)"
+  [ -n "$BACKUP_DIR" ] || BACKUP_DIR="$HOME/.local/state/dotfiles/backups/$(date +%Y%m%d-%H%M%S)"
   case "$from" in "$HOME"/*) rel="${from#"$HOME"/}" ;; *) rel="${from#/}" ;; esac
   to="$BACKUP_DIR/$rel"
   if [ -e "$to" ] || [ -L "$to" ]; then

@@ -7,7 +7,7 @@ safe to commit even if this repo is public.
 
 ## 1. The short version
 
-**Setup A's repo** (`~/repos/dotfiles`) rebuilds a whole machine. One bash
+**Setup A's repo** (`~/repos/setup-a-dotfiles`) rebuilds a whole machine. One bash
 script, `make.sh`, links every config into place and installs everything from
 two lists: a `Brewfile` and a global mise config. It also carries his whole
 way of working in the terminal: kitty, then tmux, then a tmuxinator layout per

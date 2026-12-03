@@ -1,4 +1,4 @@
-# config-files
+# dotfiles
 
 Phil's portable Mac setup: packages, shell, kitty, tmux, branch sessions, editors, git and jj,
 Claude Code, VS Code, secrets and a help layer. Every config file lives in this repo, and
@@ -23,16 +23,16 @@ what it will change before it changes anything.
    window opens: a coach Claude on the left, your practice shell on the right. It teaches you the
    keys a step at a time, then runs the keybinding lab, where you pick your own.
 
-To open the coach again later: `cd ~/repos/config-files && mise run coach`.
+To open the coach again later: `cd ~/repos/dotfiles && mise run coach`.
 
 ## A fresh Mac
 
 1. Install Homebrew with the one-line installer from <https://brew.sh>. It installs Apple's
    command line tools as well.
 2. `brew install mise`
-3. Get GitHub access, then clone this repo to `~/repos/config-files`. A new Mac has no ssh key,
+3. Get GitHub access, then clone this repo to `~/repos/dotfiles`. A new Mac has no ssh key,
    so either run `gh auth login` and clone over HTTPS, or make the key and its ssh alias first.
-4. `cd ~/repos/config-files && mise trust && mise run setup`
+4. `cd ~/repos/dotfiles && mise trust && mise run setup`
 
 `setup` installs oh-my-zsh, shows `install --dry-run` and then installs, sets up the local folder,
 installs the Brewfile, the global runtimes, Claude Code and VS Code's extensions, writes Claude's
@@ -74,7 +74,7 @@ and says how to hand it over.
 ## Where backups go
 
 When `mise run install --force` finds a real file or folder where a link should go, it moves the
-original to `~/.local/state/config-files/backups/<YYYYmmdd-HHMMSS>/`, keeping its path relative to
+original to `~/.local/state/dotfiles/backups/<YYYYmmdd-HHMMSS>/`, keeping its path relative to
 your home folder. Nothing is deleted. To undo, move the file back from there.
 
 ## Client and machine details

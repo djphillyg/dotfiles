@@ -57,7 +57,7 @@ load_conf() {
 @test "tmux.conf: prefix ? shows KEYS.md in a popup" {
   load_conf
   "$T" -S "$SOCK" list-keys -T prefix > "$BATS_TEST_TMPDIR/keys"
-  grep -qE '^bind-key +-T prefix \? +display-popup .*glow -p ~/repos/config-files/KEYS.md' "$BATS_TEST_TMPDIR/keys"
+  grep -qE '^bind-key +-T prefix \? +display-popup .*glow -p ~/repos/dotfiles/KEYS.md' "$BATS_TEST_TMPDIR/keys"
 }
 
 @test "tmux.conf: the local tmux.conf loads last, so its settings win" { # A23

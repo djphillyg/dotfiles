@@ -28,7 +28,7 @@ _wt_main() {
 }
 
 # _wt_session_name <folder>: the tmux session for a branch folder, <repo>-<folder name>, e.g.
-# config-files-feat-login. . and : become -, since tmux reads them as window and pane separators.
+# dotfiles-feat-login. . and : become -, since tmux reads them as window and pane separators.
 _wt_session_name() {
   local main name
   main=$(_wt_main) || return 1

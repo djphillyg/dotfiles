@@ -1,4 +1,4 @@
-# config-files: rules for Claude in this repo
+# dotfiles: rules for Claude in this repo
 
 Phil's portable Mac setup. Every config file lives here and is linked into `~` by `mise run install`,
 following `manifest`. The design is `docs/superpowers/specs/2026-12-02-dotfiles-design.md`; the build

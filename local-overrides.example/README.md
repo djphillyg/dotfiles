@@ -1,7 +1,7 @@
 # ~/.config/local-overrides/
 
 This folder holds everything specific to this Mac or to a client: identities, hosts, work helpers.
-It is never in the config-files repo. To move to a new Mac, copy this one folder (make ssh keys
+It is never in the dotfiles repo. To move to a new Mac, copy this one folder (make ssh keys
 fresh on each Mac).
 
 `mise run local:init` makes it from the templates in the repo's `local-overrides.example/`. It

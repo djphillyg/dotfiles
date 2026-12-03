@@ -65,7 +65,7 @@ brew "tree"
 brew "wget"
 # Blazing fast terminal file manager written in Rust, based on async I/O; the layout's file pane
 brew "yazi"
-# Jump to the folders you use most: `z conf` goes to ~/repos/config-files
+# Jump to the folders you use most: `z conf` goes to ~/repos/dotfiles
 brew "zoxide"
 # Incredibly fast JavaScript runtime, bundler, transpiler and package manager - all in one.
 brew "oven-sh/bun/bun", trusted: true

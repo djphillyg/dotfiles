@@ -17,7 +17,7 @@ while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # 
 
 tmux="$(command -v tmux)" || { echo "coach: tmux isn't installed: run mise run brew:install first" >&2; exit 2; }
 [ -d /Applications/kitty.app ] || { echo "coach: kitty isn't installed: run mise run brew:install first" >&2; exit 2; }
-state="${XDG_STATE_HOME:-$HOME/.local/state}/config-files" # where the filled-in brief goes
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles" # where the filled-in brief goes
 brief="$state/coach-prompt.txt"
 
 if "$tmux" -L coach has-session -t coach 2>/dev/null; then

@@ -1,7 +1,7 @@
 #!/bin/bash
 #MISE description="Link this repo's files into your home folder, following manifest. Safe to re-run."
 #USAGE flag "-n --dry-run" help="Print what would change, and change nothing"
-#USAGE flag "-f --force" help="Move a real file that's in the way to ~/.local/state/config-files/backups/, then link"
+#USAGE flag "-f --force" help="Move a real file that's in the way to ~/.local/state/dotfiles/backups/, then link"
 set -euo pipefail
 
 # Find this repo's root (the folder holding `manifest`) and load the shared helpers.

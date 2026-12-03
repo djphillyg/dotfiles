@@ -7,7 +7,7 @@
 > fit. Steps use checkbox (`- [ ]`) syntax for tracking. A session starts from
 > `docs/setup/kickoff.md` and picks up from `docs/setup/progress.md`.
 
-**Goal:** Build Phil's portable Mac setup in `~/repos/config-files` on this
+**Goal:** Build Phil's portable Mac setup in `~/repos/dotfiles` on this
 Mac, one phase at a time, with Phil driving. It covers packages, shell, kitty,
 tmux, branch sessions, editors, git and jj, Claude Code, VS Code, secrets and a
 help layer.
@@ -42,7 +42,7 @@ help layer.
 
 - `docs/brainstorm/02-feature-inventory.md` explains row IDs like A4 and D14,
   and what was decided for each.
-- `docs/brainstorm/01-synthesis.md` explains how Setup A's `~/repos/dotfiles` and
+- `docs/brainstorm/01-synthesis.md` explains how Setup A's `~/repos/setup-a-dotfiles` and
   Setup B's `~/repos/dotf/dotfiles` work. Its section 8 lists facts tested on
   this Mac.
 
@@ -51,7 +51,7 @@ help layer.
 - **Platform.** macOS on Apple silicon only. This Mac runs mise 2026.8.5,
   tmux 3.8 and jj 0.45.1.
 - **The repo and version control.**
-  - The repo lives at `~/repos/config-files`. Version control is jj, so load
+  - The repo lives at `~/repos/dotfiles`. Version control is jj, so load
     the `jj` skill before any version-control action.
   - New bookmarks are named `phil-<slug>`.
   - Push only when Phil asks, and never move `main` unless he says so.
@@ -198,7 +198,7 @@ zsh/                  zshrc, zprofile, and topic files sourced in this order:
   nothing.
 - **`LOCAL_OVERRIDES`** is `${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}`.
 - **Backups.** `--force` moves a real file or folder that's in the way to
-  `~/.local/state/config-files/backups/<YYYYmmdd-HHMMSS>/<path relative to HOME>`.
+  `~/.local/state/dotfiles/backups/<YYYYmmdd-HHMMSS>/<path relative to HOME>`.
   A4 says `<file>.bak`, but a `.bak` copy next to the original causes trouble
   in folders that apps scan. For example, `~/.claude/skills/jj.bak` would load
   as a second `jj` skill.
@@ -277,7 +277,7 @@ zsh/                  zshrc, zprofile, and topic files sourced in this order:
 ```
 
 - [x] **Step 2: Phil trusts the repo and installs its tools**
-  - **Phil runs:** `cd ~/repos/config-files && mise trust && mise install`
+  - **Phil runs:** `cd ~/repos/dotfiles && mise trust && mise install`
   - **Expected:** `mise tasks` lists `test`.
 - [x] **Step 3: Run the tests**
   - **Run:** `mise run test`
@@ -384,7 +384,7 @@ zsh/                  zshrc, zprofile, and topic files sourced in this order:
 }
 @test "link --force: the real file moves to the dated backup folder, then links" {
   echo mine > "$HOME/.zshrc"; run_install --force
-  [ -L "$HOME/.zshrc" ]; [ "$(cat "$HOME"/.local/state/config-files/backups/*/.zshrc)" = mine ]
+  [ -L "$HOME/.zshrc" ]; [ "$(cat "$HOME"/.local/state/dotfiles/backups/*/.zshrc)" = mine ]
 }
 @test "link: a link pointing somewhere else is repointed" {
   ln -s /tmp/elsewhere "$HOME/.zshrc"; run_install
@@ -1051,7 +1051,7 @@ lines under it:
 - [ ] **Step 1: Write `KEYS.md` with every binding from Tasks 9–11**
   - Write `LEARNING.md` with its first entry.
 - [ ] **Step 2: Bind the popup in tmux.conf**
-  - Add `bind ? display-popup -E -w 90% -h 90% "glow -p ~/repos/config-files/KEYS.md"`.
+  - Add `bind ? display-popup -E -w 90% -h 90% "glow -p ~/repos/dotfiles/KEYS.md"`.
   - This replaces tmux's built-in key list. That list moves to the menu in
     Task 24.
 - [ ] **Step 3: Phil installs glow and tries the popup**
@@ -1279,12 +1279,12 @@ lines under it:
 - `name` and `root` come from `PROJECT_NAME` and `PROJECT_ROOT`, or the
   folder.
 - `on_project_first_start` uses Setup A's text, from
-  `~/repos/dotfiles/config/tmuxinator/default.yml`.
+  `~/repos/setup-a-dotfiles/config/tmuxinator/default.yml`.
 - Windows:
   - `work`, with `layout: main-vertical` and two panes, `claude` and `yazi`
   - `shell`
 
-**Interfaces: `wt`.** It's ported from Setup A's `~/repos/dotfiles/zsh/worktree.zsh`.
+**Interfaces: `wt`.** It's ported from Setup A's `~/repos/setup-a-dotfiles/zsh/worktree.zsh`.
 The line to change is the one that builds `$WORKTREE_HOME/$repo/$suffix`,
 around line 245.
 
@@ -1387,7 +1387,7 @@ around line 245.
     folder.
   - A missing local file counts as `{}`, so a fresh Mac and the from-scratch
     dry run work.
-  - Port that stop-if-changed logic from Setup A's `~/repos/dotfiles/make.sh`,
+  - Port that stop-if-changed logic from Setup A's `~/repos/setup-a-dotfiles/make.sh`,
     about lines 195–280.
 - **The doctor's `claude` section** passes when the live file equals the
   last-merge copy, and that copy equals a fresh merge. In other words,
@@ -1467,7 +1467,7 @@ around line 245.
   - `manifest`: add `each config/claude/hooks .config/claude/hooks`
 
 **How it works.** Port Setup A's five scripts, and his wiring from
-`~/repos/dotfiles/claude/settings.json` and his tmux.conf:
+`~/repos/setup-a-dotfiles/claude/settings.json` and his tmux.conf:
 
 | Event | What happens |
 |---|---|

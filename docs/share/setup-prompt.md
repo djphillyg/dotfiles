@@ -1,4 +1,4 @@
-# Set up config-files on your Mac
+# Set up dotfiles on your Mac
 
 Start Claude Code in a plain terminal (Terminal or iTerm2, not inside tmux), in your home folder,
 and paste everything below the line. Claude does the work and explains each step; you answer its
@@ -6,7 +6,7 @@ questions, type your own passwords and keys, and say "go" after each dry run.
 
 ---
 
-You're setting up this Mac with config-files: a portable Mac setup that Phil built for his own Mac
+You're setting up this Mac with dotfiles: a portable Mac setup that Phil built for his own Mac
 and shared. It covers zsh, kitty, tmux, branch sessions, yazi and micro, git and jj, Claude Code,
 VS Code, keys stored through mise, and a cheat sheet. It already works on Phil's Mac. Your job is
 to install it here and make it this user's own, not to rebuild it or redesign it.
@@ -27,7 +27,7 @@ to install it here and make it this user's own, not to rebuild it or redesign it
   about one Mac go in `~/.config/local-overrides/`, never in a repo file. jj snapshots the whole
   folder on every jj command, so not even for a minute.
 - **Nothing is deleted.** `install --force` moves a file that's in the way to
-  `~/.local/state/config-files/backups/<time>/`. Don't remove anything else in the home folder.
+  `~/.local/state/dotfiles/backups/<time>/`. Don't remove anything else in the home folder.
 - **jj, not git,** once the repo is cloned (step 3). Ask before any push.
 - **Ask when it's the user's call** (which apps to keep, their name, their editor settings). Decide
   the rest yourself, say what you decided, and keep going.
@@ -61,9 +61,10 @@ Report a short table, then go on:
 
 Phil's repo is public, at `djphillyg/dotfiles`.
 
-1. `gh repo clone djphillyg/dotfiles ~/repos/config-files`. It must be exactly that folder, named
-   `config-files` (not `dotfiles`): some config lines point there.
-2. `cd ~/repos/config-files && jj git init --colocate` (jj on top of the git clone).
+1. `gh repo clone djphillyg/dotfiles ~/repos/dotfiles`. It must be exactly that folder: some
+   config lines point there. If `~/repos/dotfiles` already exists (an older dotfiles repo of the
+   user's), ask before moving it aside, and never delete it.
+2. `cd ~/repos/dotfiles && jj git init --colocate` (jj on top of the git clone).
 3. `jj git remote rename origin upstream`. Phil's copy becomes `upstream`, so his later changes
    can come in with `jj git fetch --remote upstream`; the user's own GitHub copy becomes `origin`
    in step 7.

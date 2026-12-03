@@ -21,7 +21,7 @@ claude() {
     args=( "${(@)@:#--new}" )   # every argument except --new
   fi
   if [[ -n "$TMUX" && "$(tmux display-message -p '#{automatic-rename}' 2>/dev/null)" == 1 ]]; then
-    tmux rename-window -- "claude:${PWD:t}" && renamed=1  # e.g. claude:config-files
+    tmux rename-window -- "claude:${PWD:t}" && renamed=1  # e.g. claude:dotfiles
   fi
   command claude "${args[@]}"
   rc=$?

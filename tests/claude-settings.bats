@@ -81,7 +81,7 @@ live() { jq -c "$1" "$LIVE"; }                                  # a value from t
   [ "$status" -eq 0 ]
   [ "$(live .theme)" = '"dark"' ]
   cmp <(jq -S . "$LIVE") <(jq -S . "$LAST")
-  backup="$(find "$HOME/.local/state/config-files/backups" -path '*/.claude/settings.json')"
+  backup="$(find "$HOME/.local/state/dotfiles/backups" -path '*/.claude/settings.json')"
   [ -n "$backup" ]; [ "$(jq -c .theme "$backup")" = '"light"' ]       # the old file, kept
 }
 

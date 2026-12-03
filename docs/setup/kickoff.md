@@ -1,6 +1,6 @@
 # Kickoff: build Phil's Mac setup with him
 
-Phil starts each build session in `~/repos/config-files` with:
+Phil starts each build session in `~/repos/dotfiles` with:
 
 > Read docs/setup/kickoff.md and follow it.
 
@@ -22,7 +22,7 @@ them.
    whichever section the current task points to.
 4. `docs/brainstorm/02-feature-inventory.md` is the decision record. Look up
    a row there (A4, D14, …) when a task names one.
-5. `docs/brainstorm/01-synthesis.md` explains how Setup A's `~/repos/dotfiles`
+5. `docs/brainstorm/01-synthesis.md` explains how Setup A's `~/repos/setup-a-dotfiles`
    and Setup B's `~/repos/dotf/dotfiles` work. Read it only when a task ports
    something from them.
 

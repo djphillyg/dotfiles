@@ -10,5 +10,5 @@
 if [[ -t 0 && -t 1 ]] && command -v fzf >/dev/null; then source <(fzf --zsh); fi
 
 # zoxide: `z conf` jumps to the folder you visit most whose path matches "conf"
-# (~/repos/config-files, once you've been there). `zi` picks from a list. It learns as you cd.
+# (~/repos/dotfiles, once you've been there). `zi` picks from a list. It learns as you cd.
 if command -v zoxide >/dev/null; then eval "$(zoxide init zsh)"; fi
