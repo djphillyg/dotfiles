@@ -90,6 +90,31 @@ compare micro "$tmp/micro.listed" "$tmp/micro.bound" "$tmp/micro.all" >> "$tmp/o
 tmux_keys() { # tmux_keys <file of list-keys lines>: "<table> <key>", one per line
   awk '{ for (i = 1; i < NF; i++) if ($i == "-T") { k = $(i + 2); if (k ~ /^\\./) k = substr(k, 2); print $(i + 1) " " k; break } }' "$1"
 }
+# KEYS.md's way of writing a key, as tmux writes it: "prefix Alt+←" is "prefix M-Left", a key
+# without "prefix" is in the root table, and the mouse words stand for tmux's mouse keys.
+rows tmux | awk '
+  function norm(k) {
+    gsub(/Ctrl\+/, "C-", k); gsub(/Alt\+/, "M-", k); gsub(/Shift\+/, "S-", k)
+    gsub(/←/, "Left", k); gsub(/→/, "Right", k); gsub(/↑/, "Up", k); gsub(/↓/, "Down", k)
+    if (k == "Backspace") k = "BSpace"
+    return k
+  }
+  $0 == "drag"         { print "drag\tcopy-mode MouseDragEnd1Pane\tcopy-mode-vi MouseDragEnd1Pane"; next }
+  $0 == "click"        { print "click\tcopy-mode MouseDown1Pane\tcopy-mode-vi MouseDown1Pane"; next }
+  $0 == "double-click" { print "double-click\troot DoubleClick1Pane\tcopy-mode DoubleClick1Pane\tcopy-mode-vi DoubleClick1Pane"; next }
+  $0 == "triple-click" { print "triple-click\troot TripleClick1Pane\tcopy-mode TripleClick1Pane\tcopy-mode-vi TripleClick1Pane"; next }
+  $0 == "wheel"        { print "wheel\troot WheelUpPane"; next }
+  $0 == "right-click"  { print "right-click\troot MouseDown3Pane"; next }
+  /^prefix /           { print $0 "\tprefix " norm(substr($0, 8)); next }
+                       { print $0 "\troot " norm($0) }
+' > "$tmp/tmux.rows" # "<as KEYS.md writes it> <TAB> <table key> [<TAB> <table key>…]"
+# tmux_missing: "MISSING tmux <key>" for each KEYS.md tmux row none of whose keys is bound
+# ($tmp/tmux.rows against $tmp/tmux.bound).
+tmux_missing() {
+  awk -F'\t' 'NR == FNR { bound[$0] = 1; next }
+    { hit = 0; for (i = 2; i <= NF; i++) if ($i in bound) hit = 1; if (!hit) print "MISSING tmux " $1 }' \
+    "$tmp/tmux.bound" "$tmp/tmux.rows"
+}
 tmux_ok=no
 if ! command -v tmux >/dev/null; then
   echo "WARN tmux: no tmux command; skipped the tmux rows" >> "$tmp/out.warn"
@@ -99,7 +124,19 @@ elif ! tmux list-sessions >/dev/null 2>&1; then
   echo "WARN tmux: no tmux of yours is running here; run this in your own tmux pane" >> "$tmp/out.warn"
 else
   printf '%s\n' "set -g @continuum-save-interval '0'" "source-file \"$tmux_conf\"" > "$tmp/tmux.conf"
-  if tmux -L keyscheck -f "$tmp/tmux.conf" start-server \; list-keys > "$tmp/tmux.conf.keys" 2>/dev/null &&
+  # tmux.conf may start the plugins in the background (run-shell -b), so the throwaway server gets
+  # a hidden session to stay up, and its keys are read once every tmux key KEYS.md lists is
+  # bound, or after 30 seconds (then the ones still missing are reported).
+  if tmux -L keyscheck -f "$tmp/tmux.conf" new-session -d -s keyscheck 2>/dev/null; then
+    tries=0
+    while [ "$tries" -lt 60 ]; do                                         # up to 60 half-seconds
+      tmux -L keyscheck list-keys > "$tmp/tmux.conf.keys" 2>/dev/null || break
+      tmux_keys "$tmp/tmux.conf.keys" > "$tmp/tmux.bound"
+      tmux_missing | grep -q . || break                                   # all there: read them now
+      sleep 0.5; tries=$((tries + 1))
+    done
+  fi
+  if tmux -L keyscheck list-keys > "$tmp/tmux.conf.keys" 2>/dev/null &&
      tmux -L keysdefault -f /dev/null start-server \; list-keys > "$tmp/tmux.default.keys" 2>/dev/null; then
     tmux_ok=yes
   else
@@ -112,28 +149,7 @@ if [ "$tmux_ok" = yes ]; then
   tmux_keys "$tmp/tmux.conf.keys" > "$tmp/tmux.bound"                       # everything bound
   grep -vxF -f "$tmp/tmux.default.keys" "$tmp/tmux.conf.keys" > "$tmp/tmux.mine.lines" || true
   tmux_keys "$tmp/tmux.mine.lines" > "$tmp/tmux.mine"                       # the ones that are yours
-  # KEYS.md's way of writing a key, as tmux writes it: "prefix Alt+←" is "prefix M-Left", a key
-  # without "prefix" is in the root table, and the mouse words stand for tmux's mouse keys.
-  rows tmux | awk '
-    function norm(k) {
-      gsub(/Ctrl\+/, "C-", k); gsub(/Alt\+/, "M-", k); gsub(/Shift\+/, "S-", k)
-      gsub(/←/, "Left", k); gsub(/→/, "Right", k); gsub(/↑/, "Up", k); gsub(/↓/, "Down", k)
-      if (k == "Backspace") k = "BSpace"
-      return k
-    }
-    $0 == "drag"         { print "drag\tcopy-mode MouseDragEnd1Pane\tcopy-mode-vi MouseDragEnd1Pane"; next }
-    $0 == "click"        { print "click\tcopy-mode MouseDown1Pane\tcopy-mode-vi MouseDown1Pane"; next }
-    $0 == "double-click" { print "double-click\troot DoubleClick1Pane\tcopy-mode DoubleClick1Pane\tcopy-mode-vi DoubleClick1Pane"; next }
-    $0 == "triple-click" { print "triple-click\troot TripleClick1Pane\tcopy-mode TripleClick1Pane\tcopy-mode-vi TripleClick1Pane"; next }
-    $0 == "wheel"        { print "wheel\troot WheelUpPane"; next }
-    $0 == "right-click"  { print "right-click\troot MouseDown3Pane"; next }
-    /^prefix /           { print $0 "\tprefix " norm(substr($0, 8)); next }
-                         { print $0 "\troot " norm($0) }
-  ' > "$tmp/tmux.rows" # "<as KEYS.md writes it> <TAB> <table key> [<TAB> <table key>…]"
-  # MISSING: a row none of whose tmux keys is bound.
-  awk -F'\t' 'NR == FNR { bound[$0] = 1; next }
-    { hit = 0; for (i = 2; i <= NF; i++) if ($i in bound) hit = 1; if (!hit) print "MISSING tmux " $1 }' \
-    "$tmp/tmux.bound" "$tmp/tmux.rows" >> "$tmp/out"
+  tmux_missing >> "$tmp/out"                                          # MISSING
   # UNLISTED: a binding of yours that no row stands for.
   awk -F'\t' 'NR == FNR { for (i = 2; i <= NF; i++) listed[$i] = 1; next }
     !($0 in listed) { print "UNLISTED tmux " $0 }' "$tmp/tmux.rows" "$tmp/tmux.mine" | sort -u >> "$tmp/out"
