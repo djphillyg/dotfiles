@@ -13,10 +13,11 @@ name: <%= ENV['PROJECT_NAME'] || File.basename(Dir.pwd) %>
 root: <%= ENV['PROJECT_ROOT'] || Dir.pwd %>
 # The first time a session starts (not when you come back to it): if the repo has a mise.toml,
 # install its tools, then run its `setup` task only if it has one (`mise run setup` alone fails
-# where there's no such task). Setup A's line.
+# where there's no such task). Setup A's line. Not in the dotfiles repo (the folder with a
+# `manifest`): its `setup` sets up the whole Mac, Homebrew and all, and waits for a yes.
 on_project_first_start: >-
   test ! -f mise.toml || { mise install --yes &&
-  { ! mise tasks info setup >/dev/null 2>&1 || mise run setup; }; }
+  { test -f manifest || ! mise tasks info setup >/dev/null 2>&1 || mise run setup; }; }
 
 windows:
   - work:
