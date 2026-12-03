@@ -13,3 +13,25 @@ Each line under a day is one of:
 ## 2026-12-02
 
 - tried: nothing yet. kitty, the new tmux config and this cheat sheet are ready; the lab starts in Task 13
+
+## 2026-12-03
+
+- tried: moving between panes with a click and `Alt+arrows`; the right-click menu splits too
+- tried: `prefix |` and `prefix -` (splits), `prefix z` (zoom), `prefix q` (pane numbers)
+- tried: `prefix c`, `prefix n`/`p`, `prefix 1`, `prefix w` (windows); `prefix s` (sessions)
+- tried: `prefix ?` (this cheat sheet), `prefix r` (reload), the wheel and `prefix [` (scroll), drag and double/triple-click (copy)
+- tried: plain `claude` resuming a folder's conversation, `claude --new`, and `claude --resume <id>` for one exact conversation
+- tried: `z`, `zi`, `z -` (zoxide); `Ctrl+r`, `Ctrl+t`, `Alt+c` (fzf)
+- tried: yazi (`a` new file, Enter opens micro, `O` opens VS Code, `q` quits) and micro (`ctrl+s`, `ctrl+q`)
+- tried: `wt new`, `wt ls`, `wt close` (branch sessions), and the 🔴 flag (it misses some Claudes: see progress.md, Known issues)
+- swapped: `Ctrl+b` → `Ctrl+Space` as the tmux prefix (easier on the hands; lab row D1)
+- kept: `Alt+arrows` to move between panes, no prefix (lab row D4)
+- kept: kitty always dark, in iTerm2's dark colors with white text
+- learned: inside tmux, switch with `prefix s`, never type `tmux attach`; two status bars means tmux inside tmux
+- kept: `prefix Space` / `prefix Backspace` to switch windows (lab row D7)
+- swapped: a new session per kitty window → `pickup`, rejoin the last one left (no leftover pile-up; lab row B9)
+- kept: tmux owns splits, `prefix |` and `prefix -`; no kitty `cmd` split keys (lab rows C6, D30)
+- swapped: VS Code `cmd+l`/`cmd+k`/`cmd+o` → `Ctrl+Space` then `|` or `-`, the same as tmux (lab rows F9, F10)
+- kept: the right-click menu; Task 24 adds its items there instead of a menu key
+- kept: Claude Code fullscreen mode (search with `Ctrl+o`, then `/`; lab row H10)
+- dropped: push notifications to the phone (it isn't on the work VPN; lab row H10)

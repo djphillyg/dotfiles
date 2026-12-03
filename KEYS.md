@@ -4,7 +4,7 @@ The cheat sheet: every key you set up, and the app defaults worth learning. `pre
 opens it in a popup; `keys split` (from Task 23) searches it. Kind `mine` means one of this repo's
 config files binds it; `default` means the app does it out of the box.
 
-How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space, on trial in the lab), let go, then X.
+How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let go, then X.
 `Alt+←` means hold Alt (Option) and press the left arrow. `cmd+t` is a kitty or VS Code key.
 
 ## Learning now
@@ -49,6 +49,8 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space, on tri
 | `Alt+Shift+→` | move the pane's border right | mine |
 | `Alt+Shift+↑` | move the pane's border up | mine |
 | `Alt+Shift+↓` | move the pane's border down | mine |
+| `prefix Space` | the next window | mine |
+| `prefix Backspace` | the previous window | mine |
 | `prefix n` | the next window | default |
 | `prefix p` | the previous window | default |
 | `prefix w` | pick a window from a list | default |
@@ -157,7 +159,7 @@ The editor: `micro <file>`, and what git, jj and yazi open. Its keys are the usu
 | `ctrl+g` | help: every key | default |
 
 In tmux, micro doesn't get `Alt+arrows` (word left and right, move a line up or down): tmux takes
-them for its panes. The keybinding lab (Task 13) decides.
+them for its panes (kept in the lab, D4). `ctrl+←` and `ctrl+→` still move by word.
 
 ## Claude
 
@@ -172,9 +174,10 @@ them for its panes. The keybinding lab (Task 13) decides.
 
 | Keys | Does | Kind |
 |---|---|---|
-| `cmd+l` | split the editor right | mine |
-| `cmd+k` | split the editor left (it blocks VS Code's `cmd+k …` keys; the lab, F9) | mine |
-| `cmd+o` | split the editor up | mine |
+| `Ctrl+Space` then `\|` | split the editor right, the same as tmux | mine |
+| `Ctrl+Space` then `-` | split the editor down, the same as tmux | mine |
+| `Ctrl+Space Ctrl+Space` | the suggestions list (a single Ctrl+Space now starts a split key) | mine |
+| `cmd+k …` | VS Code's own two-step keys, free again | default |
 | `shift+enter` | in the terminal: a new line in Claude's prompt | mine |
 | `cmd+p` | open a file by name | default |
 | `cmd+shift+p` | run any command by name | default |

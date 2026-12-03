@@ -1,18 +1,21 @@
 // VS Code's custom keys (default profile). `mise run install` links this file into
 // ~/Library/Application Support/Code/User/. Every key here is also listed in KEYS.md.
 // Comments are allowed here (it's JSONC).
+// The split keys are tmux's, so the editor and the terminal split the same way (lab rows F9, F10):
+// press Ctrl+Space, let go, then | or -. "ctrl+space X" is a two-step key, like tmux's prefix.
 [
     {
-        "key": "cmd+l",                                    // ⌘L
+        "key": "ctrl+space shift+\\",                      // Ctrl+Space, then | (Shift+\), as prefix | in tmux
         "command": "workbench.action.splitEditorRight"     // splits the editor to the right
     },
     {
-        "key": "cmd+k",                                    // ⌘K (it shadows VS Code's ⌘K chords; lab row F9)
-        "command": "workbench.action.splitEditorLeft"      // splits the editor to the left
+        "key": "ctrl+space -",                             // Ctrl+Space, then -, as prefix - in tmux
+        "command": "workbench.action.splitEditorDown"      // splits the editor downward
     },
     {
-        "key": "cmd+o",                                    // ⌘O
-        "command": "workbench.action.splitEditorUp"        // splits the editor upward
+        "key": "ctrl+space ctrl+space",                    // Ctrl+Space twice, as prefix Ctrl+Space in tmux
+        "command": "editor.action.triggerSuggest",         // the suggestions list, which a single Ctrl+Space used to open
+        "when": "editorTextFocus"                          // only while typing in a file
     },
     {
         "key": "shift+enter",                              // ⇧Enter in the terminal

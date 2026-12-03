@@ -332,15 +332,15 @@ Ask each one when its task arrives, one at a time, with a recommendation.
 
 | Row | Question | Candidates | Decision | Date |
 |---|---|---|---|---|
-| D1 | tmux prefix | `C-b` (today), `C-a` (Setup A), `C-Space` (Setup B) | | |
-| D4 | moving between panes | `Alt+arrows`, no prefix | | |
-| D7 | switching windows | `prefix Space` and `prefix BSpace` (Setup A), or `prefix t` (Setup B) | | |
-| C6, D30 | who owns splits, and the kitty `cmd` keys | tmux owns splits; kitty `cmd` keys send tmux keys | | |
-| B9 | tmux at kitty start | `new` session per window, or `attach` to one | | |
-| F9 | VS Code's `cmd+k` split-left conflict | another key for split left | | |
-| F10 | shared split keys | the same keys in VS Code and the terminal | | |
-| — | the key that opens the menu | lab picks | | |
-| H10 | Claude's fullscreen mode and push notifications | keep or drop each | | |
+| D1 | tmux prefix | `C-b` (today), `C-a` (Setup A), `C-Space` (Setup B) | `C-Space`: easier on the hands, clashes with nothing (macOS's input-source shortcut is off) | 2026-12-03 |
+| D4 | moving between panes | `Alt+arrows`, no prefix | `Alt+arrows`: one key press; micro loses `Alt+↑`/`Alt+↓` (move a line) inside tmux, and `ctrl+←`/`ctrl+→` still move by word | 2026-12-03 |
+| D7 | switching windows | `prefix Space` and `prefix BSpace` (Setup A), or `prefix t` (Setup B) | `prefix Space` / `prefix Backspace`: felt natural; `prefix 1`, `2`… still jump straight to a window, and `prefix t` stays the clock | 2026-12-03 |
+| C6, D30 | who owns splits, and the kitty `cmd` keys | tmux owns splits; kitty `cmd` keys send tmux keys | tmux owns splits, with `prefix \|` and `prefix -`; no kitty `cmd` split keys | 2026-12-03 |
+| B9 | tmux at kitty start | `new` session per window, or `attach` to one | `pickup`, a third way: rejoin the most recently left detached session, else start a new one. No pile-up of leftover sessions, and two windows never mirror each other | 2026-12-03 |
+| F9 | VS Code's `cmd+k` split-left conflict | another key for split left | the `cmd+l`/`cmd+k`/`cmd+o` split keys are gone (unused), so `cmd+k …` works again | 2026-12-03 |
+| F10 | shared split keys | the same keys in VS Code and the terminal | VS Code takes tmux's: `Ctrl+Space` then `\|` or `-`; `Ctrl+Space Ctrl+Space` opens suggestions | 2026-12-03 |
+| — | the key that opens the menu | lab picks | no key: Task 24's items (Cheat sheet, Reload config, Switch session…, each with its key) go into tmux's right-click menu, which Phil loves | 2026-12-03 |
+| H10 | Claude's fullscreen mode and push notifications | keep or drop each | fullscreen: kept (`"tui": "fullscreen"` in `claude/settings.json`); push notifications: dropped, since the phone can't reach the work network without its VPN | 2026-12-03 |
 
 ## Decisions made during the build
 
@@ -559,6 +559,22 @@ Phil runs these after every phase (kickoff section 5).
 | 5 | | | | | | |
 | 6 | | | | | | |
 | 7 | | | | | | |
+
+## Known issues
+
+- **The 🔴 flag doesn't appear for some Claudes (found 2026-12-03, coaching session).** Claude
+  Code (2.1.336) can hand a new interactive session to a pre-started helper,
+  `claude bg-spare --bg-spare /tmp/cc-daemon-<uid>/…/spare/….claim.sock`, and that helper runs
+  the session's hooks. It wasn't started inside tmux, so the hooks get no `TMUX` and no
+  `TMUX_PANE`; `tmux-flag-on-stop.sh` (and `tmux-flag-attention.sh`) see "not in a tmux pane"
+  and quit, so no 🔴. Restarting that Claude didn't help (the same helper ran it). A Claude
+  started without the helper (`claude -p`, or this coaching session on 2.1.335) flags fine.
+  Clearing the flag (going to the window) works. How it was found: a temporary `set -x` trace
+  in the Stop hook logged `pane=none tmux_set=` and the helper as the hook's parent; the trace
+  is removed. Fix to try first: a Claude Code setting that turns the spare helper off, so hooks
+  run from the pane's own Claude again. Fallback: have the hooks find their pane without
+  `TMUX_PANE` (for example from the hook's `cwd`, matched to a pane running Claude), which can
+  pick wrong when two Claudes share a folder.
 
 ## Notes for the next session
 

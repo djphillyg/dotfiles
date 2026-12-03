@@ -60,7 +60,7 @@ together. Later Claude sessions read this file instead of asking again.
 | B6 | Plain `claude` resumes this folder's last conversation; `claude --new` starts fresh | G | Yes | Your #2 command (505). With one worktree per branch, that's resume per branch | Built (Task 14). |
 | B7 | Typo aliases: `cladue`, `laude` → `claude` | Y | Yes | 11 typos in your history | Built (Task 14). |
 | B8 | Claude wrapper extras: name the tmux window `claude:<folder>`; `JJ_EDITOR=false` | I | Adapt | Folded into B6. `JJ_EDITOR` is already in your Claude settings | Built (Task 14): the window name; `JJ_EDITOR` was already in Claude's settings. |
-| B9 | tmux starts by itself in a new terminal window, in the folder you were last in | Y, G | Adapt | Yours, moved from iTerm2 to kitty. One part goes to the Lab: a new session per window (yours) or attach to the running one (Setup A's) | Built (Task 11). |
+| B9 | tmux starts by itself in a new terminal window, in the folder you were last in | Y, G | Adapt | Yours, moved from iTerm2 to kitty. One part goes to the Lab: a new session per window (yours) or attach to the running one (Setup A's) | Built (Task 11). Lab (2026-12-03): `pickup`, rejoin the last detached session, else a new one. |
 | B10 | `clear` also wipes the scrollback | G | Yes | | Built (Task 14). |
 | B11 | `rm` asks before deleting (`rm -i`) | G | Skip | Setup A notes it silently breaks deletes inside Claude | |
 | B12 | starship prompt, showing the git branch, the jj change and mise tools | I | Later | Your robbyrussell theme is fine for the first pass | |
@@ -82,7 +82,7 @@ together. Later Claude sessions read this file instead of asking again.
 | C3 | `shift+enter` adds a new line in Claude, through tmux | G, I | Yes | Without it, `shift+enter` submits the prompt | Built (Tasks 9 and 10). |
 | C4 | `cmd+t` new tab, `cmd+n` new window, both in the current folder | G, I | Yes | | Built (Task 9). |
 | C5 | `cmd+k` clears the screen | G | Yes | | Built (Task 9). |
-| C6 | Who owns splits: kitty's own (`cmd+d`) or tmux | I | Lab | My lean: tmux owns splits, and kitty maps `cmd` keys to them (D30) | |
+| C6 | Who owns splits: kitty's own (`cmd+d`) or tmux | I | Lab | My lean: tmux owns splits, and kitty maps `cmd` keys to them (D30) || tmux owns splits (lab, 2026-12-03). |
 | C7 | Font: a free Nerd Font from Homebrew, at size 18–20 | G | Adapt | Setup A's font is paid. 20 matches your VS Code. File trees need the icons | Built (Task 9): JetBrains Mono Nerd Font, 18. |
 | C8 | High-contrast theme, switching with macOS light/dark | I, Y | Adapt | You run VS Code in Default High Contrast | Built (Task 9): hand-made light and dark palettes, every color at 7:1 or better. |
 | C9 | Copy on select; apps may write to the clipboard | G, I | Yes | | Built (Task 9). |
@@ -96,13 +96,13 @@ together. Later Claude sessions read this file instead of asking again.
 
 | # | Feature | From | Rec | Note | Decision |
 |---|---|---|---|---|---|
-| D1 | Prefix key: `Ctrl-b` (today), `Ctrl-a` (Setup A), `Ctrl-Space` (Setup B) | G, I | Lab | | |
+| D1 | Prefix key: `Ctrl-b` (today), `Ctrl-a` (Setup A), `Ctrl-Space` (Setup B) | G, I | Lab | | Lab 2026-12-03: `C-Space` |
 | D2 | Split with `prefix \|` and `prefix -`, in the current folder | G, I | Yes | The symbol looks like the split | Built (Task 10). |
 | D3 | New windows open in the current folder | G | Yes | Setup B's open in `$HOME` | Built (Task 10). |
-| D4 | Move between panes without the prefix: `Alt+arrows` | I | Lab | No vim needed. Don't copy Setup B's `Alt+h` / `Alt+l`: they're reversed | |
+| D4 | Move between panes without the prefix: `Alt+arrows` | I | Lab | No vim needed. Don't copy Setup B's `Alt+h` / `Alt+l`: they're reversed | Lab 2026-12-03: `Alt+arrows` |
 | D5 | `Ctrl+h/j/k/l` moves across tmux panes and vim splits alike (vim-tmux-navigator) | G | Later | Only matters once you use nvim | |
 | D6 | Resize with `Alt+Shift+arrows`; hold to repeat | I | Yes | | Built (Task 10). |
-| D7 | Window-switching keys (Setup A: `Space` / `Backspace`; Setup B: `t`, and last-window) | G, I | Lab | | |
+| D7 | Window-switching keys (Setup A: `Space` / `Backspace`; Setup B: `t`, and last-window) | G, I | Lab | Yes | Kept Setup A's `prefix Space` / `prefix Backspace` (lab, 2026-12-03). |
 | D8 | Mouse on, with your drag / double-click / triple-click copy to the Mac clipboard | Y | Yes | Yours are better than either coworker's | Built (Task 10). |
 | D9 | Windows and panes numbered from 1; renumbered when one closes | G, I | Yes | Matches the number row | Built (Task 10). |
 | D10 | `prefix r` reloads the config | G, I | Yes | | Built (Task 10). |
@@ -125,7 +125,7 @@ together. Later Claude sessions read this file instead of asking again.
 | D27 | vi keys in copy mode; incremental backward search | I | Later | After the vim basics | |
 | D28 | Activity and bell alerts | I | Later | D21 covers the case that matters | |
 | D29 | Config at `~/.config/tmux/tmux.conf` (you're on `~/.tmux.conf`) | G, I | Yes | | Built (Task 10). |
-| D30 | `cmd` keys in kitty that drive tmux, so frequent actions need no prefix | N | Lab | Could reuse your VS Code split keys | |
+| D30 | `cmd` keys in kitty that drive tmux, so frequent actions need no prefix | N | Lab | Could reuse your VS Code split keys || No: the prefix keys stay (lab, 2026-12-03). |
 | D31 | A tmux menu of your actions, each shown with its key (`display-menu`) | N | Yes | See J3 | |
 
 ## E. Sessions, layouts, worktrees
@@ -158,8 +158,8 @@ together. Later Claude sessions read this file instead of asking again.
 | F6 | VS Code `settings.json` and `keybindings.json` in the repo, linked into place | Y | Yes | Your must-have. Changes you make in VS Code show up in the repo as a diff | Built (Task 7). |
 | F7 | VS Code extension list, with `vscode:install` and `capture` | Y | Yes | 44 extensions today | Built (Tasks 7 and 8). |
 | F8 | VS Code profiles | Y | Adapt | Track the default profile; the second one is a near copy | Built (Task 7): the default profile. |
-| F9 | `cmd+k` alone in VS Code blocks every `cmd+k …` chord | Y | Lab | Choose a different key in the keybinding lab | |
-| F10 | The same key for the same idea in VS Code and the terminal (split right, split down, move) | N | Lab | Learn it once, use it in both | |
+| F9 | `cmd+k` alone in VS Code blocks every `cmd+k …` chord | Y | Lab | Choose a different key in the keybinding lab || The `cmd+k` binding is gone (lab, 2026-12-03). |
+| F10 | The same key for the same idea in VS Code and the terminal (split right, split down, move) | N | Lab | Learn it once, use it in both || VS Code uses tmux's split keys (lab, 2026-12-03). |
 | F11 | Repo-specific nvim config (`.nvim.lua`) | G | Skip | | |
 | F12 | yazi config tracked (`config/yazi/`): Enter edits in micro, `O` opens in VS Code, markdown preview through glow | N | Yes | Follows from You-2 | Built (Task 16). |
 | F13 | micro config tracked (`config/micro/`) | N | Yes | Follows from You-2 | Built (Task 16). |
@@ -193,7 +193,7 @@ together. Later Claude sessions read this file instead of asking again.
 | H7 | Status line (`ccstatusline`) | G | Later | | |
 | H8 | Claude keybindings file | G | Later | The defaults are fine; revisit in the lab | |
 | H9 | `editorMode: vim` in Claude's prompt box | G, I | Skip | Not yet | |
-| H10 | Fullscreen TUI; push notifications | G, I | Lab | Try both, keep what feels better | |
+| H10 | Fullscreen TUI; push notifications | G, I | Lab | Try both, keep what feels better | Fullscreen kept; push notifications dropped (the phone isn't on the work VPN). Lab, 2026-12-03. |
 | H11 | No "Co-Authored-By: Claude" in commits | G, I | You | Personal preference | **Drop it** (2026-12-02): no attribution line in commits or PR descriptions, like Setup A and Setup B. Built (Task 18): `attribution` off in the shared settings. |
 | H12 | `claude-sudo` | I | Skip | | |
 | H13 | rtk and claude-mem plugins | G | Later | | |

@@ -17,6 +17,9 @@
   },
   // Claude Code had written this one too (an older name for voice dictation); kept as it was.
   "voiceEnabled": true,
+  // Fullscreen mode: the conversation draws on its own screen, with the prompt fixed at the
+  // bottom and no flicker (lab row H10, kept 2026-12-03). Search it with Ctrl+o, then /.
+  "tui": "fullscreen",
   // Claude keeps notes from one session to the next in its memory folder.
   "autoMemoryEnabled": true,
   "env": {
