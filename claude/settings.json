@@ -1,0 +1,109 @@
+// claude/settings.json: the Claude Code settings every Mac shares. `mise run claude:settings`
+// merges it with this Mac's ~/.config/local-overrides/claude-settings.json (the work plugins and
+// marketplaces, auto mode's work context, the iTerm2 status hooks) into ~/.claude/settings.json,
+// the file Claude Code reads. Change settings here, or in the local file, then run that task;
+// a change made in ~/.claude/settings.json itself (by /config, say) makes the task stop and name
+// it. Lines that start with // are comments: the task leaves them out.
+{
+  // The model, and how hard it thinks by default (/model and /effort change them).
+  "model": "opus",
+  "effortLevel": "xhigh",
+  // The color theme.
+  "theme": "dark",
+  // Voice dictation: hold the key while you talk.
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  // Claude Code had written this one too (an older name for voice dictation); kept as it was.
+  "voiceEnabled": true,
+  // Claude keeps notes from one session to the next in its memory folder.
+  "autoMemoryEnabled": true,
+  "env": {
+    // jj never opens an editor inside Claude: a jj command that would wait for one fails at once.
+    "JJ_EDITOR": "false",
+    // Wait up to 30 seconds (30000 ms) for an MCP server to start.
+    "MCP_TIMEOUT": "30000"
+  },
+  // No "Co-Authored-By" line in commits, and no "Generated with Claude Code" line in PRs.
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    // Files that hold keys. Claude's own tools may not read or change them. (A shell command
+    // still could; the global CLAUDE.md tells Claude not to.) Paths: **/ means "in any folder
+    // below the one Claude works in"; //**/ means "in any folder at all", so a Claude working in
+    // one repo can't read another repo's keys either; ~/ is your home folder.
+    "deny": [
+      // .env files (and .envrc, which matches too)
+      "Read(**/.env*)",
+      "Edit(**/.env*)",
+      "Read(//**/.env*)",
+      "Edit(//**/.env*)",
+      // a repo's own keys: what `mise run secret:add` writes
+      "Read(**/mise.local.toml)",
+      "Edit(**/mise.local.toml)",
+      "Read(**/mise.local.keys.json)",
+      "Edit(**/mise.local.keys.json)",
+      "Read(//**/mise.local.toml)",
+      "Edit(//**/mise.local.toml)",
+      "Read(//**/mise.local.keys.json)",
+      "Edit(//**/mise.local.keys.json)",
+      // this Mac's keys, in the local folder (config.local.toml is a link to the first)
+      "Read(~/.config/mise/config.local.toml)",
+      "Edit(~/.config/mise/config.local.toml)",
+      "Read(~/.config/local-overrides/mise.toml)",
+      "Edit(~/.config/local-overrides/mise.toml)",
+      "Read(~/.config/local-overrides/mise.keys.json)",
+      "Edit(~/.config/local-overrides/mise.keys.json)",
+      // the old secrets file, until its keys have moved (Task 22)
+      "Read(~/.secrets.zsh)",
+      "Edit(~/.secrets.zsh)",
+      // commands that print key values: `mise env` (with or without arguments), a bare
+      // `mise set` (`mise set NAME=value` is still allowed), and `gh auth token`
+      "Bash(mise env *)",
+      "Bash(mise set)",
+      "Bash(gh auth token *)"
+    ]
+  },
+  // The tmux 🔴 flags: a 🔴 goes on the tmux window of a Claude that's waiting for you, and comes
+  // off when you answer it or go to the window. The scripts are in config/claude/hooks/ (linked
+  // to ~/.config/claude/hooks/) and do nothing outside tmux. This Mac's iTerm2 status hooks, in
+  // the local file, run beside these.
+  "hooks": {
+    // Claude asks for permission, or needs your input: flag the window at once.
+    "Notification": [
+      {
+        "matcher": "permission_prompt|agent_needs_input",
+        "hooks": [{ "type": "command", "command": "~/.config/claude/hooks/tmux-flag-attention.sh" }]
+      }
+    ],
+    // Claude finished its turn: flag the window after 3 seconds, unless you're looking at it.
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "~/.config/claude/hooks/tmux-flag-on-stop.sh" }] }
+    ],
+    // You sent a prompt: take the flag off.
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "~/.config/claude/hooks/tmux-clear-attention.sh" }] }
+    ],
+    // Claude is about to use a tool, so it's working again: take the flag off.
+    "PreToolUse": [
+      { "hooks": [{ "type": "command", "command": "~/.config/claude/hooks/tmux-clear-attention.sh" }] }
+    ]
+  },
+  // Plugins from public marketplaces. The work ones are in the local file.
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true,
+    "superpowers@superpowers-marketplace": true
+  },
+  "extraKnownMarketplaces": {
+    // the superpowers plugin's own marketplace, on GitHub
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
+      }
+    }
+  }
+}

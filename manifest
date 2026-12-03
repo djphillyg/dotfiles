@@ -1,0 +1,62 @@
+# manifest: which repo file goes where in your home folder. `mise run install` reads it.
+#
+# One row per line, three fields split by a TAB (not spaces, so paths with spaces work):
+#
+#   mode<TAB>repo path<TAB>home path
+#
+# Repo paths are relative to this repo; home paths are relative to ~. A '#' at the start of a line,
+# or after a space or tab, starts a comment, so give every row one saying what it is.
+#
+# The three modes:
+#   link  the home path becomes a symlink to the repo file or folder.
+#   each  the home path stays a real folder; each tracked file inside the repo folder is linked
+#         into it one by one. Use this when an app writes its own files there (plugins, history),
+#         so those stay out of the repo.
+#   seed  the repo file is copied to the home path once, only if nothing is there yet. After
+#         that the copy is yours to edit, and install never touches it again.
+#
+# Paths that hold client or machine details go in ~/.config/local-overrides/, never here.
+
+# mise: the global config.toml, and the global tasks folder (mise run local, doctor, secret:add, …).
+# "each", so ~/.config/mise stays a real folder: config.local.toml sits beside config.toml there.
+each	config/mise	.config/mise
+
+# zsh: the shell startup files. The topic files in zsh/ are loaded by zshrc, so they need no row.
+link	zsh/zshrc	.zshrc
+link	zsh/zprofile	.zprofile
+
+# kitty: the terminal's settings and its light and dark themes. "each", so ~/.config/kitty stays a
+# real folder: anything kitty or a kitten writes there stays out of the repo.
+each	config/kitty	.config/kitty
+# tmux: its settings. "each", so ~/.config/tmux stays a real folder: the plugins tpm clones into
+# ~/.config/tmux/plugins/ stay out of the repo.
+each	config/tmux	.config/tmux
+# yazi: the file browser's settings, keys and plugin list. "each", so ~/.config/yazi stays a real
+# folder: the plugins `ya pkg` installs into ~/.config/yazi/plugins/ stay out of the repo.
+each	config/yazi	.config/yazi
+# tmuxinator: the branch-session layouts. "link", the whole folder: a layout you add for a repo
+# (`wt layout <name>`) lands in the repo.
+link	config/tmuxinator	.config/tmuxinator
+# micro: the editor's settings and keys. "each", so ~/.config/micro stays a real folder: the
+# backups and history micro keeps there stay out of the repo.
+each	config/micro	.config/micro
+
+# git: the shared settings and the global ignore list. Your identity is in the local gitconfig.
+link	config/git/config	.config/git/config
+link	config/git/ignore	.config/git/ignore
+# jj: the shared settings. Your identity is in the local jj.toml.
+link	config/jj/config.toml	.config/jj/config.toml
+# ssh: copied once, then yours; the local ssh_config holds this Mac's hosts.
+seed	ssh/config	.ssh/config
+
+# VS Code: settings and keys for the default profile. (The extensions are installed by `mise run vscode:install`.)
+link	vscode/settings.json	Library/Application Support/Code/User/settings.json
+link	vscode/keybindings.json	Library/Application Support/Code/User/keybindings.json
+# Claude: the global CLAUDE.md, read by every Claude session. (~/.claude/settings.json isn't
+# linked: `mise run claude:settings` writes it.)
+link	claude/CLAUDE.md	.claude/CLAUDE.md
+# Claude skills: "each", so skills from plugins and other tools can sit beside these in ~/.claude/skills.
+each	claude/skills	.claude/skills
+# Claude hooks: the scripts claude/settings.json runs (the tmux 🔴 flags). "each", so a hook from
+# another tool can sit beside them in ~/.config/claude/hooks.
+each	config/claude/hooks	.config/claude/hooks

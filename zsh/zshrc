@@ -1,0 +1,22 @@
+# ~/.zshrc: every interactive zsh reads this. `mise run install` links it here from the repo.
+# It sets up oh-my-zsh, then loads the topic files in zsh/ in number order, then the local file
+# ~/.config/local-overrides/zshrc last, so this Mac's and this client's lines win.
+
+# DOTFILES: the repo this file lives in (the folder above zsh/), found through the link.
+export DOTFILES="${${(%):-%x}:A:h:h}"
+
+# oh-my-zsh: the prompt theme and plugins.
+export ZSH="$HOME/.oh-my-zsh"                         # where oh-my-zsh is installed
+ZSH_THEME="robbyrussell"                              # the prompt: folder name and git branch
+plugins=(wd git gh uv node nvm npm pip direnv)        # the oh-my-zsh plugins to load
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
+
+# The topic files, in number order: 10-path, 20-runtimes, 30-aliases, 40-terminal, …
+for _topic in "$DOTFILES"/zsh/[0-9]*.zsh(N); do
+  [[ -r "$_topic" ]] && source "$_topic"
+done
+unset _topic
+
+# Last: this Mac's and this client's own lines, which never go in the repo.
+[[ -r "${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/zshrc" ]] &&
+  source "${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/zshrc"

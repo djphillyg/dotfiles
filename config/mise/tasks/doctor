@@ -1,0 +1,230 @@
+#!/bin/bash
+#MISE description="Check the whole setup: links, the local folder, nothing private in the repo, Homebrew, VS Code, mise and Claude's settings"
+# One section per check_<name> function; each prints its lines and ends with an OK or OFF line
+# naming the section. Exits 1 if any section fails.
+# shellcheck disable=SC2329 # the check_<section> functions are called by name, in the loop at the bottom
+set -uo pipefail # no -e: a failing check is an answer, not an error
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+export DOTFILES LOCAL_OVERRIDES # the tasks doctor calls check the same repo and local folder
+
+# --- links: a dry run of install must find every manifest row already in place.
+check_links() {
+  local out rc bad
+  out="$(usage_dry_run=true usage_force=false "$root/tasks/install" 2>&1)"
+  rc=$?
+  bad="$(printf '%s\n' "$out" | grep -v -e '^OK ' -e '^(dry run' || true)"
+  if [ "$rc" -eq 0 ] && [ -z "$bad" ]; then
+    say OK "links (every row in manifest is in place)"
+    return 0
+  fi
+  printf '%s\n' "$bad"
+  say OFF "links (\`mise run install --dry-run\` would change the lines above)"
+  return 1
+}
+
+# --- local: every file in the local folder exists, and none is OFF.
+check_local() {
+  if "$root/config/mise/tasks/local/_default"; then
+    say OK "local (no file is MISSING or OFF; a WARN is something not wired yet)"
+    return 0
+  fi
+  say OFF "local (a file above is MISSING or OFF)"
+  return 1
+}
+
+# --- leaks: no tracked file may name a private detail from the local folder.
+# Needles come from the local folder (never from mise.toml or mise.keys.json, which hold keys).
+# A needle is skipped when it's shorter than 4 characters, listed in leak-allow, or also in the
+# templates (a placeholder). Each hit prints the file and line, never the needle.
+check_leaks() {
+  local lo="$LOCAL_OVERRIDES" tmp kind label n file ln count=0 hits=0 nfiles
+  if [ ! -d "$lo" ]; then
+    say OK "leaks (no local folder yet, so nothing private to look for)"
+    return 0
+  fi
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/doctor.XXXXXX")" # outside the repo: jj would snapshot it there
+  chmod 700 "$tmp"
+  leak_tmp="$tmp" # removed on exit, even if doctor is interrupted
+  trap 'rm -rf "$leak_tmp"' EXIT
+
+  # The local files emails and account numbers are taken from: all but the key files.
+  local -a sources=()
+  while IFS= read -r file; do sources+=("$file"); done < <(
+    find "$lo" -type f ! -path "$lo/mise.toml" ! -path "$lo/mise.keys.json" ! -path "$lo/private-words" | sort)
+
+  {
+    # Host and HostName values in ssh_config, except wildcards and github.com.
+    [ -f "$lo/ssh_config" ] && awk 'tolower($1) == "host" || tolower($1) == "hostname" {
+        for (i = 2; i <= NF; i++) if ($i !~ /[*?!%]/ && tolower($i) != "github.com") print $i }' "$lo/ssh_config"
+  } > "$tmp/host"
+  if [ "${#sources[@]}" -gt 0 ]; then
+    grep -Eaoh '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "${sources[@]}" > "$tmp/email" 2>/dev/null
+    grep -Eaoh '(^|[^0-9])[0-9]{12}([^0-9]|$)' "${sources[@]}" 2>/dev/null | grep -Eo '[0-9]{12}' > "$tmp/number"
+  else
+    : > "$tmp/email"; : > "$tmp/number"
+  fi
+  # Names of the functions and aliases zshrc defines (uncommented lines only).
+  {
+    [ -f "$lo/zshrc" ] && awk '
+      /^[[:space:]]*#/ { next }
+      match($0, /^[[:space:]]*alias[[:space:]]+(-[A-Za-z]+[[:space:]]+)*[^=[:space:]]+=/) {
+        s = substr($0, RSTART, RLENGTH - 1); n = split(s, w, /[[:space:]]+/); print w[n]; next }
+      match($0, /^[[:space:]]*function[[:space:]]+[^[:space:](]+/) {
+        s = substr($0, RSTART, RLENGTH); n = split(s, w, /[[:space:]]+/); print w[n]; next }
+      match($0, /^[[:space:]]*[A-Za-z0-9_.:-]+[[:space:]]*\(\)/) {
+        s = substr($0, RSTART, RLENGTH); sub(/[[:space:]]*\(\)$/, "", s); sub(/^[[:space:]]+/, "", s); print s }
+    ' "$lo/zshrc"
+  } > "$tmp/name"
+  # Your own list of private words, one per line.
+  {
+    [ -f "$lo/private-words" ] &&
+      sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' "$lo/private-words"
+  } > "$tmp/word"
+
+  # The allowed words: leak-allow, minus comments and spaces.
+  sed -e 's/[[:space:]]#.*//' -e '/^#/d' -e 's/[[:space:]]//g' -e '/^$/d' "$DOTFILES/leak-allow" 2>/dev/null |
+    tr '[:upper:]' '[:lower:]' > "$tmp/allow"
+
+  # Drop the needles that are skipped.
+  for kind in host email number name word; do
+    : > "$tmp/$kind.keep"
+    while IFS= read -r n; do
+      [ "${#n}" -ge 4 ] || continue
+      grep -qxF -- "$(printf '%s' "$n" | tr '[:upper:]' '[:lower:]')" "$tmp/allow" && continue
+      grep -rqiwF -- "$n" "$DOTFILES/local-overrides.example" 2>/dev/null && continue
+      printf '%s\n' "$n" >> "$tmp/$kind.keep"
+      count=$((count + 1))
+    done < <(sort -u "$tmp/$kind")
+  done
+
+  # Search every tracked file, whole words, ignoring case.
+  local -a tracked=()
+  while IFS= read -r file; do
+    [ -f "$DOTFILES/$file" ] && tracked+=("$file")
+  done < <(tracked_files)
+  nfiles="${#tracked[@]}"
+  for kind in host email number name word; do
+    [ -s "$tmp/$kind.keep" ] || continue
+    case "$kind" in
+      host) label="a host from ssh_config" ;;
+      email) label="an email address from the local folder" ;;
+      number) label="a 12-digit number, like an AWS account, from the local folder" ;;
+      name) label="a function or alias name from the local zshrc" ;;
+      word) label="a word from private-words" ;;
+    esac
+    while IFS= read -r file; do
+      while IFS= read -r ln; do
+        say LEAK "$file:$ln ($label)"
+        hits=$((hits + 1))
+      done < <(cd "$DOTFILES" && grep -nIiwF -f "$tmp/$kind.keep" -- "$file" | cut -d: -f1)
+    done < <(cd "$DOTFILES" && grep -lIiwF -f "$tmp/$kind.keep" -- ${tracked[@]+"${tracked[@]}"} 2>/dev/null)
+  done
+  rm -rf "$tmp"
+
+  if [ "$hits" -eq 0 ]; then
+    say OK "leaks (checked $count private details against $nfiles tracked files)"
+    return 0
+  fi
+  say OFF "leaks (move each LEAK above out of the repo, into $(tilde "$lo")/)"
+  return 1
+}
+
+# --- brew: the Brewfile matches what Homebrew has installed (brew:audit prints nothing).
+check_brew() {
+  if "$root/tasks/brew/audit"; then
+    say OK "brew (the Brewfile matches what Homebrew has installed)"
+    return 0
+  fi
+  say OFF "brew (\`mise run capture\` adds a NOT IN BREWFILE line; \`mise run brew:install\` installs a NOT INSTALLED one)"
+  return 1
+}
+
+# --- vscode: vscode/extensions.txt matches the extensions VS Code has installed, ignoring case.
+check_vscode() {
+  local list="$DOTFILES/vscode/extensions.txt" want have out
+  [ -f "$list" ] || { say OFF "vscode (no $list)"; return 1; }
+  command -v code >/dev/null ||
+    { say OFF "vscode (no \`code\` command; in VS Code run 'Shell Command: Install code in PATH')"; return 1; }
+  want="$(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$list")" # the IDs, without comments
+  have="$(code --list-extensions 2>/dev/null)"
+  # Each side keeps its own spelling for output; they're compared lowercased.
+  out="$( { printf '%s\n' "$want" | sed 's/^/W /'; printf '%s\n' "$have" | sed 's/^/H /'; } | awk '
+    NF < 2 { next }                                  # an empty side
+    $1 == "W" { w[tolower($2)] = $2; next }          # listed in extensions.txt
+    { h[tolower($2)] = $2 }                          # installed
+    END {
+      for (k in h) if (!(k in w)) print "NOT IN LIST " h[k]
+      for (k in w) if (!(k in h)) print "NOT INSTALLED " w[k]
+    }' | sort)"
+  if [ -z "$out" ]; then
+    say OK "vscode (extensions.txt matches what VS Code has installed)"
+    return 0
+  fi
+  printf '%s\n' "$out"
+  say OFF "vscode (\`mise run capture\` adds a NOT IN LIST line; \`mise run vscode:install\` installs a NOT INSTALLED one)"
+  return 1
+}
+
+# --- mise: every tool in the global mise config (node, bun, …) is installed.
+check_mise() {
+  local out
+  command -v mise >/dev/null || { say OFF "mise (no \`mise\` command; \`brew install mise\`)"; return 1; }
+  # From ~, so no repo's own mise.toml counts. Each line: tool, version, "(missing)", file, request.
+  if ! out="$(cd "$HOME" && mise ls --missing --global 2>/dev/null)"; then
+    say OFF "mise (\`mise ls --missing\` failed; run it to see why)"
+    return 1
+  fi
+  if [ -z "$out" ]; then
+    say OK "mise (every tool in the global config is installed)"
+    return 0
+  fi
+  printf '%s\n' "$out" | awk 'NF { print "NOT INSTALLED " $1 "@" $2 }'
+  say OFF "mise (\`mise install\` installs the tools above)"
+  return 1
+}
+
+status=0 failed=""
+# --- claude: ~/.claude/settings.json has to be what claude:settings last wrote, and that has to
+# still be the merge of the two settings files: nothing changed by hand, nothing waiting to merge.
+check_claude() {
+  local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" merged paths
+  command -v jq >/dev/null || { say OFF "claude (no \`jq\`; \`mise run brew:install\` installs it)"; return 1; }
+  if [ ! -f "$dir/settings.last-merge.json" ] || [ ! -f "$dir/settings.json" ]; then
+    say OFF "claude (\`mise run claude:settings\` hasn't written $(tilde "$dir/settings.json") yet)"
+    return 1
+  fi
+  # shellcheck disable=SC2016 # the $ names are jq's variables, not the shell's
+  if ! paths="$(claude_jq -rn --slurpfile x "$dir/settings.json" --slurpfile y "$dir/settings.last-merge.json" \
+      'include "claude-settings"; differ($x[0] | normalise; $y[0] | normalise)' 2>/dev/null)"; then
+    say OFF "claude ($(tilde "$dir/settings.json") isn't valid JSON; \`mise run claude:settings\` says what to do)"
+    return 1
+  fi
+  if [ -n "$paths" ]; then
+    say OFF "claude ($(tilde "$dir/settings.json") changed since the last merge: $(printf '%s' "$paths" | tr '\n' ' '); \`mise run claude:settings\` says what to do)"
+    return 1
+  fi
+  merged="$(claude_merge 2>&1)" || { say OFF "claude ($merged)"; return 1; }
+  # shellcheck disable=SC2016 # jq's variables again
+  paths="$(claude_jq -rn --slurpfile x "$dir/settings.last-merge.json" --argjson y "$merged" \
+    'include "claude-settings"; differ($x[0] | normalise; $y | normalise)')"
+  if [ -n "$paths" ]; then
+    say OFF "claude (the settings files changed since the last merge: $(printf '%s' "$paths" | tr '\n' ' '); run \`mise run claude:settings\`)"
+    return 1
+  fi
+  say OK "claude ($(tilde "$dir/settings.json") is the current merge of the two settings files)"
+}
+
+for section in links local leaks brew vscode mise claude; do
+  echo "== $section"
+  "check_$section" || { status=1; failed="$failed $section"; }
+done
+echo
+if [ "$status" -eq 0 ]; then say OK "doctor (every section passes)"
+else say OFF "doctor (failing:$failed)"
+fi
+exit "$status"

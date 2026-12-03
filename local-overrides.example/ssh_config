@@ -1,0 +1,13 @@
+# ~/.config/local-overrides/ssh_config: the hosts you connect to from this Mac.
+# Read by the Include line in ~/.ssh/config, for every ssh connection.
+# ssh only allows comments on their own lines, so each setting's comment sits above it.
+# `mise run local` checks the first Host here: `ssh -G <host>` has to print its HostName.
+
+# The short name you type, as in `ssh remote-box`:
+# Host remote-box
+# The machine's real address:
+#   HostName remote-box.example
+# Your login name there:
+#   User you
+# The key ssh offers for it:
+#   IdentityFile ~/.ssh/id_ed25519

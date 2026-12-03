@@ -1,0 +1,5 @@
+utilbox      # a work helper's name (decision record row B16); the shell tip names it
+claude-sso   # a work helper's name (row B16)
+claude-login # a work helper's name (row B16); the README names it
+# leak-allow: work names this repo may contain. `mise run doctor`'s leak check never flags them.
+# One word per line; a '#' after a space starts a comment. Add a word only if it's safe to publish.

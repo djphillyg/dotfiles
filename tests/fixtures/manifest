@@ -1,0 +1,5 @@
+# Fixture manifest for tests/install.bats: one row of each kind, split by tabs.
+link	zsh/zshrc	.zshrc
+link	vscode/settings.json	Library/Application Support/Code/User/settings.json
+each	claude/skills	.claude/skills
+seed	ssh/config	.ssh/config

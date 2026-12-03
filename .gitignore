@@ -1,0 +1,8 @@
+# Files that must never be committed, on any machine. (Comments must sit on their own line here.)
+
+# Claude's build scratch: the plan ledger, run scripts and their logs
+.superpowers/
+# this machine's own mise settings, if the repo ever gets one
+mise.local.toml
+# key values written by `mise run secret:add`
+mise.local.keys.json

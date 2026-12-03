@@ -1,0 +1,28 @@
+# ~/.config/tmuxinator/default.yml: the layout every branch session starts with (`wt new`,
+# `wt open`). `mise run install` links the whole folder there, so a layout you add for one repo
+# (`wt layout <name>` picks it) lands in the repo too.
+#
+#   window 1, work:  Claude on the left (58% wide: main-pane-width in tmux.conf), yazi on the right
+#   window 2, shell: a plain shell, for git, delta and the rest
+#
+# On its own: `tmuxinator start default` in a folder starts a session named after the folder.
+# The lines in <%= %> are Ruby, which tmuxinator runs first.
+
+# The session's name and folder: wt sets PROJECT_NAME and PROJECT_ROOT; without them, this folder.
+name: <%= ENV['PROJECT_NAME'] || File.basename(Dir.pwd) %>
+root: <%= ENV['PROJECT_ROOT'] || Dir.pwd %>
+# The first time a session starts (not when you come back to it): if the repo has a mise.toml,
+# install its tools, then run its `setup` task only if it has one (`mise run setup` alone fails
+# where there's no such task). Setup A's line.
+on_project_first_start: >-
+  test ! -f mise.toml || { mise install --yes &&
+  { ! mise tasks info setup >/dev/null 2>&1 || mise run setup; }; }
+
+windows:
+  - work:
+      # main-vertical: the first pane is the big one on the left, the rest stack on the right.
+      layout: main-vertical
+      panes:
+        - claude # the claude function: resumes this folder's conversation, if it has one
+        - yazi   # the file browser; Enter opens a file in micro, O in VS Code
+  - shell:       # no command: just a shell in the branch folder

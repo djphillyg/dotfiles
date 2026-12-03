@@ -1,0 +1,24 @@
+#!/bin/bash
+#MISE description="Install Claude Code with its native installer, unless it's installed already"
+#USAGE flag "-n --dry-run" help="Say what would be installed, and install nothing"
+# Claude Code updates itself, so it isn't in the Brewfile or the mise config: this task only
+# installs it the first time, with the installer from claude.ai.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+installer="https://claude.ai/install.sh" # Claude Code's native installer
+
+if command -v claude >/dev/null 2>&1; then
+  version="$(claude --version 2>/dev/null | head -1)" || version=""
+  say OK "claude (${version:+$version, }at $(tilde "$(command -v claude)"))"
+  exit 0
+fi
+
+say INSTALL "claude, with its native installer: curl -fsSL $installer | bash"
+if [ "$dry_run" = true ]; then echo "(dry run: nothing was installed)"; exit 0; fi
+curl -fsSL "$installer" | bash

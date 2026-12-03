@@ -1,0 +1,11 @@
+#!/bin/bash
+# Fake tmuxinator for tests: logs this call to $STUB_LOG, then exits with $STUB_EXIT.
+# `start` also logs the PROJECT_NAME and PROJECT_ROOT it was given, and adds PROJECT_NAME to
+# $STUB_TMUX_SESSIONS (if the test sets it), so the fake tmux then reports that session running.
+
+printf '%s\n' "tmuxinator${*:+ $*}" >> "${STUB_LOG:-/dev/null}" # one line: the name, then the arguments
+if [ "${1:-}" = start ]; then
+  printf 'PROJECT_NAME=%s PROJECT_ROOT=%s\n' "${PROJECT_NAME:-}" "${PROJECT_ROOT:-}" >> "${STUB_LOG:-/dev/null}"
+  [ -z "${STUB_TMUX_SESSIONS:-}" ] || printf '%s\n' "${PROJECT_NAME:-}" >> "$STUB_TMUX_SESSIONS"
+fi
+exit "${STUB_EXIT:-0}"                                        # 0 unless the test asks for a failure

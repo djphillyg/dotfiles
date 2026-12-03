@@ -1,0 +1,17 @@
+# ~/.config/mise/config.toml: global mise settings and tools, for every folder on this Mac.
+# `mise run install` links this file there; `mise install` installs the tools it lists.
+#
+# It also has a second job: mise only looks for global tasks in ~/.config/mise/tasks/ (this repo's
+# config/mise/tasks/, such as `mise run local`) when this file exists.
+#
+# Settings for this Mac only go in ~/.config/local-overrides/mise.toml, which is linked beside this
+# file as config.local.toml. A repo's own mise.toml can pin other versions inside that repo.
+
+[tools]
+node = "26.8.2"  # Node.js, at the version Homebrew had on 2026-12-02 (Homebrew's copy stays until you OK removing it)
+bun = "1.3.14"   # bun, the JavaScript runtime, likewise
+
+# Global command-line tools: none yet. On 2026-12-02 `npm ls -g` listed only npm itself (it comes
+# with node) and `uv tool list` was empty. Each one goes under [tools] as a line, like:
+# "npm:<package>" = "latest"    # a command-line tool from npm
+# "pipx:<package>" = "latest"   # a command-line tool from PyPI, installed through uv

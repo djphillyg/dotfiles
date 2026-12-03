@@ -1,0 +1,2 @@
+# ~/.zprofile: read once by a login shell (each new terminal window), before ~/.zshrc.
+eval "$(/opt/homebrew/bin/brew shellenv zsh)" # puts Homebrew's programs on PATH, and sets HOMEBREW_* variables

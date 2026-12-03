@@ -1,0 +1,8 @@
+# ~/.config/local-overrides/jj.toml: your jj identity. jj doesn't read git's, so set it here too.
+# Linked as ~/.config/jj/conf.d/local.toml, so every jj command reads it as soon as it exists.
+# Keep the lines commented until they hold your real details: a placeholder email would go on your commits.
+
+# Who your jj commits say they're from:
+# [user]
+# name = "Your Name"
+# email = "you@client.example"

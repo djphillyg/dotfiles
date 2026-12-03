@@ -1,0 +1,21 @@
+# ~/.config/jj/config.toml: jj's settings for every repo on this Mac. `mise run install` links it here.
+# Adapted from Setup B's jjconfig.toml (one of the two dotfiles repos this setup learned from)
+# (no signing, watchman, or nvim diff-editor — none are set up on this machine).
+# Your name and email aren't here: jj reads them from ~/.config/jj/conf.d/local.toml, a link to
+# ~/.config/local-overrides/jj.toml.
+
+[ui]
+default-command = "status" # a bare `jj` shows the status
+pager = "delta"            # jj diff, log -p and show page through delta, side by side (delta's settings are in git's config)
+diff-formatter = ":git"    # jj writes diffs in git's format, which delta reads
+merge-editor = "vscode"    # `jj resolve` opens VS Code's merge editor (jj knows how to run it)
+
+[templates]
+git_push_bookmark = '"phil-" ++ change_id.short()' # bookmarks jj names for a push start with phil-
+
+[remotes.origin]
+auto-track-bookmarks = "glob:*" # track every bookmark on origin, so `jj log` shows them
+
+[revset-aliases]
+# trunk and other people's remote bookmarks are immutable; my own phil-* pushes stay rewritable.
+"immutable_heads()" = 'builtin_immutable_heads() | (remote_bookmarks() ~ remote_bookmarks(glob:"phil-*"))'

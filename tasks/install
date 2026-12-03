@@ -1,0 +1,107 @@
+#!/bin/bash
+#MISE description="Link this repo's files into your home folder, following manifest. Safe to re-run."
+#USAGE flag "-n --dry-run" help="Print what would change, and change nothing"
+#USAGE flag "-f --force" help="Move a real file that's in the way to ~/.local/state/config-files/backups/, then link"
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+manifest="${DOTFILES_MANIFEST:-$DOTFILES/manifest}"
+[ -f "$manifest" ] || { echo "install: no manifest at $manifest" >&2; exit 2; }
+TRACKED="$(tracked_files)"
+
+# split_tabs <line>: set f1…f4 to its tab-separated fields (more tabs in a row count as one).
+# Plain bash, not `read <<<`: bash 3.2 writes a temp file for each here-string, in /tmp or the
+# current folder, and that fails when neither can be written.
+split_tabs() {
+  local IFS=$'\t' fields
+  set -f # no * or ? expansion inside a field
+  # shellcheck disable=SC2206 # splitting on tabs is the point
+  fields=($1)
+  set +f
+  f1="${fields[0]:-}" f2="${fields[1]:-}" f3="${fields[2]:-}" f4="${fields[3]:-}"
+}
+
+# Pass 1: read and check every row before changing anything. Good rows are kept, tab-joined.
+rows=() bad=0 n=0
+while IFS= read -r line || [ -n "$line" ]; do
+  n=$((n + 1))
+  line="${line%%[[:space:]]#*}"                                  # drop a trailing comment
+  case "$line" in '#'* | '') continue ;; esac                    # skip comment and blank lines
+  case "$line" in *[![:space:]]*) ;; *) continue ;; esac         # skip lines of only spaces
+  split_tabs "$line"; mode="${f1:-}" src="${f2:-}" dst="${f3:-}" extra="${f4:-}" # fields are split by tabs
+  dst="${dst%"${dst##*[![:space:]]}"}"                           # trim trailing spaces
+  problem=""
+  if [ -n "${extra:-}" ] || [ -z "${dst:-}" ]; then problem="needs three tab-separated fields: mode, repo path, home path"
+  elif [ "$mode" != link ] && [ "$mode" != each ] && [ "$mode" != seed ]; then problem="unknown mode '$mode' (use link, each or seed)"
+  else
+    case "/$src/" in */../* | //*) problem="repo path '$src' must stay inside the repo" ;; esac
+    case "/$dst/" in */../* | //*) problem="home path '$dst' must stay inside your home folder" ;; esac
+  fi
+  if [ -z "$problem" ]; then
+    if [ ! -e "$DOTFILES/$src" ]; then problem="repo path '$src' doesn't exist"
+    elif [ "$mode" = each ] && [ ! -d "$DOTFILES/$src" ]; then problem="'each' needs a folder, and '$src' isn't one"
+    elif ! is_tracked "$src"; then problem="repo path '$src' isn't tracked (only tracked files get linked)"
+    fi
+  fi
+  if [ -n "$problem" ]; then
+    echo "install: $manifest line $n: $problem" >&2
+    bad=1
+  else
+    rows+=("$mode"$'\t'"$src"$'\t'"$dst")
+  fi
+done < "$manifest"
+[ "$bad" = 0 ] || { echo "install: nothing was changed; fix the rows above" >&2; exit 2; }
+
+# Pass 2: apply each row.
+status=0 pruned_dirs=""
+for row in ${rows[@]+"${rows[@]}"}; do
+  split_tabs "$row"; mode="$f1" src="$f2" dst="$f3"
+  from="$DOTFILES/$src" to="$HOME/$dst"
+  case "$mode" in
+    link)
+      link_one "$from" "$to" || status=1
+      case "$pruned_dirs" in *"|${to%/*}|"*) ;; *)
+        pruned_dirs="$pruned_dirs|${to%/*}|"
+        prune_in "${to%/*}" ;; # a renamed or removed row's old link, beside this one
+      esac
+      ;;
+    each)
+      # The folder stays real, so apps can keep their own files in it; only tracked children link.
+      if [ -L "$to" ]; then
+        say SKIP "$(tilde "$to") (is a link; 'each' needs a real folder there, so move it aside by hand)"
+        status=1; continue
+      elif [ -e "$to" ] && [ ! -d "$to" ]; then
+        if [ "$force" != true ]; then
+          say SKIP "$(tilde "$to") (a real file is in the way of a folder; --force moves it to the backups)"
+          status=1; continue
+        fi
+        backup_path "$to" || { status=1; continue; }
+      fi
+      ensure_dir "$to"
+      for child in "$from"/*; do
+        [ -e "$child" ] || continue
+        is_tracked "$src/${child##*/}" || continue # e.g. a scratch folder nobody added
+        link_one "$child" "$to/${child##*/}" || status=1
+      done
+      prune_in "$to"
+      ;;
+    seed)
+      # Copied once; after that the copy is yours, and install leaves it alone.
+      if [ -e "$to" ] || [ -L "$to" ]; then
+        say OK "$(tilde "$to") (your copy; left alone)"
+      else
+        ensure_dir "${to%/*}"
+        say SEED "$(tilde "$to")"
+        run cp "$from" "$to"
+      fi
+      ;;
+  esac
+done
+
+[ "$dry_run" = true ] && echo "(dry run: nothing was changed)"
+exit "$status"

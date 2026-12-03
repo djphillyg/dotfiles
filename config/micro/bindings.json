@@ -1,0 +1,7 @@
+// ~/.config/micro/bindings.json: keys added to micro's own. `mise run install` links it there.
+// None yet: micro's defaults stay (ctrl+s save, ctrl+q quit, ctrl+c copy, ctrl+v paste, ctrl+z
+// undo, ctrl+f find, ctrl+g help). A line here would look like "Alt-b": "WordLeft".
+// Inside tmux, micro never gets Alt+arrows or Alt+Shift+arrows (word left and right, move a
+// line, select a word): tmux takes them for its panes. The keybinding lab (Task 13) decides.
+{
+}

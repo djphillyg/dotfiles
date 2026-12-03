@@ -1,0 +1,11 @@
+# ~/.config/yazi/keymap.toml: keys added to yazi's own. `mise run install` links it there.
+# yazi's defaults all stay (Enter opens, q quits, arrows or hjkl move, ~ lists them all); a key
+# here is tried before the default with the same name.
+
+[mgr]
+prepend_keymap = [
+	# O: open the file under the cursor (or the selected files) in VS Code. --orphan: VS Code
+	# runs on its own, so yazi doesn't wait for it and closing yazi doesn't close it.
+	# (This replaces yazi's own O, the "Open with" menu; Shift+Enter still shows that menu.)
+	{ on = "O", run = "shell --orphan 'code %s'", desc = "Open in VS Code" },
+]

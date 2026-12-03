@@ -1,0 +1,5 @@
+#!/bin/bash
+# Fake claude for tests: logs this call to $STUB_LOG, then exits with $STUB_EXIT.
+
+printf '%s\n' "claude${*:+ $*}" >> "${STUB_LOG:-/dev/null}" # one line: the name, then the arguments
+exit "${STUB_EXIT:-0}"                                        # 0 unless the test asks for a failure

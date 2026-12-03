@@ -1,0 +1,28 @@
+#!/bin/bash
+#MISE description="Run shellcheck and the bats tests"
+# Checks every bash file in tasks/, config/mise/tasks/, lib/, config/claude/hooks/ and config/tmux/
+# with shellcheck, then runs tests/*.bats.
+set -euo pipefail
+
+# DOTFILES is the repo root: the first folder at or above this task that holds `manifest`.
+if [ -z "${DOTFILES:-}" ]; then
+  DOTFILES="$(cd "$(dirname "$0")" && pwd -P)"
+  while [ ! -f "$DOTFILES/manifest" ] && [ "$DOTFILES" != / ]; do DOTFILES="$(dirname "$DOTFILES")"; done
+fi
+[ -f "$DOTFILES/manifest" ] || { echo "test: no manifest at or above $(dirname "$0")" >&2; exit 2; }
+cd "$DOTFILES"
+
+# Collect the bash files: anything ending in .bash, or whose first line names bash.
+files=()
+while IFS= read -r -d '' f; do
+  case "$f" in
+    *.bash) files+=("$f") ;;
+    *) first=""; IFS= read -r first < "$f" || true # the first line, e.g. #!/bin/bash
+       case "$first" in '#!'*bash*) files+=("$f") ;; esac ;;
+  esac
+done < <(find tasks config/mise/tasks lib config/claude/hooks config/tmux -type f -print0 2>/dev/null)
+
+if [ "${#files[@]}" -gt 0 ]; then
+  shellcheck -x -s bash "${files[@]}" # prints nothing when every file is clean; -x follows `. lib/tasks.bash`
+fi
+bats tests

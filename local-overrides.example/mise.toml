@@ -1,0 +1,11 @@
+# ~/.config/local-overrides/mise.toml: global mise settings and tools for this Mac only. Mode 600.
+# Linked as ~/.config/mise/config.local.toml, beside the repo's config.toml; read by every mise command.
+# Keys don't go here: use `mise run secret:add NAME`.
+
+# A tool only this Mac or client needs, at a pinned version:
+# [tools]
+# terraform = "1.9"
+
+# A setting every shell and task gets, that isn't a secret:
+# [env]
+# AWS_REGION = "us-east-1"

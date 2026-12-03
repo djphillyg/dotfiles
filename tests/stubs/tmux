@@ -1,0 +1,37 @@
+#!/bin/bash
+# Fake tmux for tests: logs this call to $STUB_LOG, answers six queries, then exits with $STUB_EXIT.
+# `tmux -V` says 3.8, so a program that checks the version (tmuxinator) writes today's commands.
+# If the test sets $STUB_TMUX_SESSIONS (a file, one session name per line, which the fake
+# tmuxinator adds to), `has-session -t =<name>` succeeds only for a name in it. A command with -P
+# (new-window -P: print the new pane) prints $STUB_TMUX_NEW_PANE, or %99.
+
+printf '%s\n' "tmux${*:+ $*}" >> "${STUB_LOG:-/dev/null}" # one line: the name, then the arguments
+
+defaults=no list_keys=no display=no clients=no has=no print=no target="" prev=""
+for a in "$@"; do
+  [ "$a" = "has-session" ] && has=yes
+  [ "$prev" = "-t" ] && target="${a#=}" # the session asked about, without its leading =
+  [ "$prev" = "-f" ] && [ "$a" = "/dev/null" ] && defaults=yes # `-f /dev/null`: tmux with no config
+  [ "$a" = "list-keys" ] && list_keys=yes
+  [ "$a" = "list-clients" ] && clients=yes
+  [ "$a" = "-P" ] && print=yes
+  [ "$prev" = "display-message" ] && [ "$a" = "-p" ] && display=yes
+  prev="$a"
+done
+
+[ "${1:-}" = -V ] && echo "tmux 3.8" # the version
+if [ "$list_keys" = yes ]; then
+  if [ "$defaults" = yes ]; then
+    cat "${STUB_TMUX_DEFAULTS:-/dev/null}" # tmux's built-in keys, as the test supplies them
+  else
+    cat "${STUB_TMUX_KEYS:-/dev/null}" # the keys with our config loaded, as the test supplies them
+  fi
+fi
+[ "$display" = yes ] && printf '%s\n' "${STUB_TMUX_DISPLAY:-}" # what `display-message -p` prints
+[ "$clients" = yes ] && cat "${STUB_TMUX_CLIENTS:-/dev/null}"   # what `list-clients` prints
+[ "$print" = yes ] && printf '%s\n' "${STUB_TMUX_NEW_PANE:-%99}"  # the new pane, for -P
+if [ "$has" = yes ] && [ -n "${STUB_TMUX_SESSIONS:-}" ]; then      # is this session running?
+  grep -qxF -- "$target" "$STUB_TMUX_SESSIONS" 2>/dev/null; exit $?
+fi
+
+exit "${STUB_EXIT:-0}" # 0 unless the test asks for a failure

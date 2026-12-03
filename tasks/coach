@@ -1,0 +1,53 @@
+#!/bin/bash
+#MISE description="Open the coaching window: a coach Claude beside a practice shell, on a tmux server of its own"
+#USAGE flag "-n --dry-run" help="Say what it would start, and start nothing"
+# The window is a new kitty window joined to a tmux server of its own (`tmux -L coach`, config
+# coach/tmux.conf: the real tmux.conf, minus auto-saving), so it always loads the current config
+# and never touches the everyday tmux. One tmux window, `lab`, in two panes: the coach Claude on
+# the left, in this repo, briefed by coach/prompt.md; a practice shell on the right, in ~.
+# If the coach server is running already, it only opens another kitty window on it. To end it,
+# quit the coach Claude and close the window, then: tmux -L coach kill-server
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+tmux="$(command -v tmux)" || { echo "coach: tmux isn't installed: run mise run brew:install first" >&2; exit 2; }
+[ -d /Applications/kitty.app ] || { echo "coach: kitty isn't installed: run mise run brew:install first" >&2; exit 2; }
+state="${XDG_STATE_HOME:-$HOME/.local/state}/config-files" # where the filled-in brief goes
+brief="$state/coach-prompt.txt"
+
+if "$tmux" -L coach has-session -t coach 2>/dev/null; then
+  say OPEN "another kitty window on the running coach session"
+  run open -na kitty --args "$root/coach/attach.sh"
+  [ "$dry_run" = true ] && echo "(dry run: nothing was started)"
+  exit 0
+fi
+
+if [ "$dry_run" = true ]; then
+  say START "tmux -L coach (config coach/tmux.conf), window lab: the coach Claude left, a practice shell right"
+  say WRITE "$(tilde "$brief") (coach/prompt.md with the practice pane's id)"
+  say OPEN "a new kitty window on it"
+  echo "(dry run: nothing was started)"
+  exit 0
+fi
+
+# A clean environment, like a fresh login: none of the caller's TMUX, CLAUDECODE or sandbox
+# variables reach the panes. Their login shells set up PATH and the rest, as in kitty.
+env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL="${SHELL:-/bin/zsh}" LANG=en_US.UTF-8 \
+  TMPDIR="$(getconf DARWIN_USER_TEMP_DIR)" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color \
+  "$tmux" -L coach -f "$root/coach/tmux.conf" new-session -d -s coach -n lab -c "$root"
+coach="$("$tmux" -L coach display-message -p -t coach:lab '#{pane_id}')"              # the left pane
+practice="$("$tmux" -L coach split-window -h -d -P -F '#{pane_id}' -t "$coach" -c "$HOME")" # the right pane
+mkdir -p "$state"
+sed "s/@PANE@/$practice/g" "$root/coach/prompt.md" > "$brief" # the brief, with the practice pane's id
+sleep 2                                                         # let the left pane's shell start
+"$tmux" -L coach send-keys -t "$coach" -l "claude \"\$(cat '$brief')\"" # typed into its shell, as you would
+"$tmux" -L coach send-keys -t "$coach" Enter
+say START "tmux -L coach: the coach in $coach, your practice shell in $practice"
+open -na kitty --args -o remember_window_size=no -o initial_window_width=200c -o initial_window_height=55c \
+  "$root/coach/attach.sh" # a new kitty window, big enough for two panes
+say OPEN "a new kitty window on it (it's a second kitty in the Dock; if it isn't in front, click that one)"

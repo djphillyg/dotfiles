@@ -1,0 +1,17 @@
+Include ~/.config/local-overrides/ssh_config
+# ~/.ssh/config: the hosts ssh knows about. The line above reads this Mac's own hosts first, from
+# the local folder. `mise run install` copies this file here once (seed); after that it's yours.
+# ssh only allows comments on their own lines, so each setting's comment sits above it.
+
+# GitHub, for git over ssh.
+Host github.com
+  # the real address
+  HostName github.com
+  # GitHub's ssh login is always `git`
+  User git
+  # the key GitHub knows you by
+  IdentityFile ~/.ssh/id_ed25519
+  # add the key to the ssh agent the first time it's used
+  AddKeysToAgent yes
+  # keep the key's passphrase in the macOS Keychain
+  UseKeychain yes

@@ -1,0 +1,25 @@
+# ~/.config/yazi/yazi.toml: yazi's settings (yazi is the file browser in the layout's file pane).
+# `mise run install` links each file in config/yazi there; the folder itself stays real, so the
+# plugins `ya pkg` installs into ~/.config/yazi/plugins/ stay out of the repo.
+# Only what differs from yazi's defaults is here.
+#
+# package.toml, beside this file, lists the plugins (piper, below). `ya pkg` owns it: every
+# `ya pkg add`, `install` or `upgrade` rewrites it and drops any comment, so it has none.
+# `ya pkg install` installs what it lists on a new Mac.
+
+[opener]
+# edit: what Enter runs on a text file (yazi's own rules send text files to "edit"). It opens
+# micro in this same pane; yazi waits (block) and comes back when you quit micro with ctrl+q.
+# %s is the file under the cursor, or every selected file.
+edit = [
+	{ run = "micro %s", block = true, desc = "micro", for = "unix" },
+]
+
+[plugin]
+# Markdown files preview rendered by glow, through the piper plugin (it shows a command's output
+# as the preview). $w is the preview's width; $t is the terminal's theme, "dark" or "light", or
+# "auto" when the terminal doesn't say, and then macOS's own setting decides. CLICOLOR_FORCE=1
+# keeps glow's colors though its output goes to a pipe.
+prepend_previewers = [
+	{ url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s="$(if [ "$t" != auto ]; then echo "$t"; elif defaults read -g AppleInterfaceStyle >/dev/null 2>&1; then echo dark; else echo light; fi)" "$1"' },
+]

@@ -1,0 +1,46 @@
+#!/bin/bash
+#MISE description="Make ~/.config/local-overrides/ from the templates and link it in. Never overwrites."
+#USAGE flag "-n --dry-run" help="Print what would change, and change nothing"
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+templates="$DOTFILES/local-overrides.example"
+status=0
+
+# The folder itself: private, since it holds client details.
+if [ ! -d "$LOCAL_OVERRIDES" ]; then
+  ensure_dir "$LOCAL_OVERRIDES"
+  run chmod 700 "$LOCAL_OVERRIDES"
+fi
+
+# Each template that isn't there yet is copied in. A file that's there is yours: left alone.
+while IFS= read -r rel; do
+  to="$LOCAL_OVERRIDES/$rel"
+  if [ -e "$to" ] || [ -L "$to" ]; then
+    say OK "$(tilde "$to") (yours; left alone)"
+    continue
+  fi
+  ensure_dir "${to%/*}"
+  say SEED "$(tilde "$to")"
+  run cp "$templates/$rel" "$to"
+  if [ "$rel" = mise.toml ]; then run chmod 600 "$to"; fi # only you can read it
+done < <(cd "$templates" && find . -type f | sed 's|^\./||' | sort)
+
+# The two files their programs read through a link, rather than through a line in a repo file.
+link_one "$LOCAL_OVERRIDES/mise.toml" "$HOME/.config/mise/config.local.toml" || status=1 # beside the global config.toml
+link_one "$LOCAL_OVERRIDES/jj.toml" "$HOME/.config/jj/conf.d/local.toml" || status=1   # jj reads every file in conf.d
+
+# Each local skill, linked into the folder Claude reads skills from.
+for skill in "$LOCAL_OVERRIDES"/skills/*/; do
+  [ -d "$skill" ] || continue
+  skill="${skill%/}"
+  link_one "$skill" "$HOME/.claude/skills/${skill##*/}" || status=1
+done
+
+[ "$dry_run" = true ] && echo "(dry run: nothing was changed)"
+exit "$status"

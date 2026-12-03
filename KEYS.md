@@ -1,0 +1,179 @@
+# Keys
+
+The cheat sheet: every key you set up, and the app defaults worth learning. `prefix ?` in tmux
+opens it in a popup; `keys split` (from Task 23) searches it. Kind `mine` means one of this repo's
+config files binds it; `default` means the app does it out of the box.
+
+How keys are written: `prefix X` means press the tmux prefix (Ctrl+b for now), let go, then X.
+`Alt+←` means hold Alt (Option) and press the left arrow. `cmd+t` is a kitty or VS Code key.
+
+## Learning now
+
+- `prefix |`: split this pane right
+- `prefix -`: split this pane down
+- `Alt+←`: go to the pane on the left (and `Alt+→`, `Alt+↑`, `Alt+↓`)
+- `prefix z`: zoom this pane in and out
+- `prefix d`: leave tmux; it keeps running, and `tmux attach` comes back
+- `prefix ?`: this cheat sheet
+- `shift+enter`: a new line in Claude's prompt, instead of sending it
+- `Ctrl+r`: search your command history
+
+## kitty
+
+| Keys | Does | Kind |
+|---|---|---|
+| `shift+enter` | send shift+enter's own code, so Claude gets "new line" inside tmux | mine |
+| `cmd+t` | a new tab, in the folder you're in | mine |
+| `cmd+n` | a new window, in the folder you're in | mine |
+| `cmd+k` | clear the screen and the scrollback | mine |
+| `cmd+plus` | bigger text, in every window until kitty quits | default |
+| `cmd+minus` | smaller text, likewise | default |
+| `cmd+w` | close this tab | default |
+| `ctrl+cmd+,` | reload kitty.conf | default |
+| `Shift+drag` | select text with kitty itself, past tmux | default |
+
+## tmux
+
+| Keys | Does | Kind |
+|---|---|---|
+| `prefix \|` | split right, in the same folder | mine |
+| `prefix -` | split down, in the same folder | mine |
+| `prefix c` | a new window, in the same folder | mine |
+| `prefix z` | zoom the pane: fill the window, and back | default |
+| `Alt+←` | go to the pane on the left | mine |
+| `Alt+→` | go to the pane on the right | mine |
+| `Alt+↑` | go to the pane above | mine |
+| `Alt+↓` | go to the pane below | mine |
+| `Alt+Shift+←` | move the pane's border left (hold to keep going) | mine |
+| `Alt+Shift+→` | move the pane's border right | mine |
+| `Alt+Shift+↑` | move the pane's border up | mine |
+| `Alt+Shift+↓` | move the pane's border down | mine |
+| `prefix n` | the next window | default |
+| `prefix p` | the previous window | default |
+| `prefix w` | pick a window from a list | default |
+| `prefix s` | pick a session from a list | default |
+| `prefix X` | close this session, after asking | mine |
+| `prefix d` | leave tmux; it keeps running in the background | default |
+| `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
+| `prefix r` | reload tmux.conf | mine |
+| `prefix ?` | this cheat sheet, in a popup (`q` closes it) | mine |
+| `prefix I` | install plugins added to tmux.conf (tpm) | mine |
+| `prefix U` | update the plugins (tpm) | mine |
+| `prefix Alt+u` | remove plugins taken out of tmux.conf (tpm) | mine |
+| `prefix Ctrl+s` | save the sessions now (resurrect; continuum also saves every 15 minutes) | mine |
+| `prefix Ctrl+r` | bring the saved sessions back (resurrect) | mine |
+| `drag` | select text: it's copied to the clipboard and stays highlighted | mine |
+| `click` | on a highlighted pane: clear the highlight and go back to live output | mine |
+| `double-click` | copy a word | mine |
+| `triple-click` | copy a line | mine |
+| `wheel` | scroll the pane's history | default |
+
+A 🔴 in front of a window's name means the Claude in it is waiting for you: it asked for
+permission, or finished its turn while you were elsewhere. The status bar also shows 🔴 and the
+names of the sessions that have one, before the time. Going to the window (`prefix 2`, a click,
+`prefix s`), or typing to that Claude, takes it off.
+
+## shell
+
+| Keys | Does | Kind |
+|---|---|---|
+| `Ctrl+r` | search your command history (fzf); Enter puts the command on the prompt | mine |
+| `Ctrl+t` | find a file below this folder and type its path (fzf) | mine |
+| `Alt+c` | find a folder below this one and go into it (fzf) | mine |
+| `z conf` | jump to the folder you use most whose path matches "conf" (zoxide) | mine |
+| `zi` | pick a folder you've used from a list (zoxide) | mine |
+| `claude` | resume this folder's last conversation; `claude --new` starts a new one | mine |
+| `clear` | clear the screen and the scrollback | mine |
+| `Ctrl+a` | go to the start of the line | default |
+| `Ctrl+e` | go to the end of the line | default |
+| `Ctrl+u` | delete the whole line | default |
+| `Ctrl+l` | clear the screen | default |
+| `Ctrl+c` | stop the running command | default |
+
+## Branch sessions
+
+A branch session is a branch folder (a git worktree in `<repo>/.claude/worktrees/`) with its own
+tmux session: Claude on the left and yazi on the right in window 1, a shell in window 2. In a
+branch folder, use git, not jj. Run these inside a repo.
+
+| Keys | Does | Kind |
+|---|---|---|
+| `wt new <branch>` | a new branch (as `phil-<branch>`), its folder and its session; switches to it | mine |
+| `wt open [name]` | go to a branch folder's session, starting it if needed; fzf picks if the name isn't exact | mine |
+| `wt ls` | the branch folders: whether each session runs, whether files changed | mine |
+| `wt close [name]` | remove a branch folder and its branch, and end its session (asks first) | mine |
+| `wt prune` | remove the branch folders whose work has merged (shows them, asks first) | mine |
+| `wt layout <name>` | this repo's sessions start `~/.config/tmuxinator/<name>.yml` | mine |
+| `claude -w <name> --tmux` | a quick one-off: Claude in a new worktree, in its own tmux session | default |
+
+## yazi
+
+The file browser: run `yazi` in a folder. Markdown files preview rendered (glow).
+
+| Keys | Does | Kind |
+|---|---|---|
+| `Enter` | open: a folder goes in; a text file opens in micro here (`ctrl+q` comes back) | mine |
+| `O` | open the file in VS Code | mine |
+| `Shift+Enter` | pick what to open the file with | default |
+| `↑` `↓` or `k` `j` | the previous or next file | default |
+| `←` `→` or `h` `l` | up to the parent folder, or into this one | default |
+| `g g` / `G` | the top or bottom of the list | default |
+| `Space` | select this file and move down | default |
+| `y` / `x` / `p` | copy / cut the selected files; paste them here | default |
+| `d` | move the selected files to the Trash | default |
+| `a` | a new file (end the name with `/` for a folder) | default |
+| `r` | rename | default |
+| `/` | find a file by name in this folder | default |
+| `f` | show only the files whose names match | default |
+| `.` | show or hide hidden files | default |
+| `Z` | jump to a folder you use often (zoxide) | default |
+| `z` | find a file or folder below this one (fzf) | default |
+| `c c` | copy this file's path | default |
+| `g h` | go home | default |
+| `Esc` | clear the selection or the search | default |
+| `~` | all the keys | default |
+| `q` | quit yazi | default |
+
+## micro
+
+The editor: `micro <file>`, and what git, jj and yazi open. Its keys are the usual ones.
+
+| Keys | Does | Kind |
+|---|---|---|
+| `ctrl+s` | save | default |
+| `ctrl+q` | quit (it asks if there are unsaved changes) | default |
+| `ctrl+c` / `ctrl+x` / `ctrl+v` | copy / cut / paste; with nothing selected, copy or cut the line | default |
+| `ctrl+z` / `ctrl+y` | undo / redo | default |
+| `ctrl+f` | find; `ctrl+n` and `ctrl+p` the next and previous match | default |
+| `ctrl+a` | select everything | default |
+| `ctrl+l` | go to a line number | default |
+| `ctrl+d` | duplicate the line | default |
+| `ctrl+k` | cut the line | default |
+| `Shift+arrows` | select | default |
+| `click` / `drag` / `wheel` | place the cursor / select / scroll | default |
+| `ctrl+e` | the command bar: `set colorscheme ` then Tab lists them | default |
+| `ctrl+g` | help: every key | default |
+
+In tmux, micro doesn't get `Alt+arrows` (word left and right, move a line up or down): tmux takes
+them for its panes. The keybinding lab (Task 13) decides.
+
+## Claude
+
+| Keys | Does | Kind |
+|---|---|---|
+| `shift+enter` | a new line in the prompt (kitty and VS Code send it) | mine |
+| `Esc` | stop Claude mid-answer | default |
+| `Esc Esc` | go back to an earlier message | default |
+| `Shift+Tab` | switch mode (normal, accept edits, plan) | default |
+
+## VS Code
+
+| Keys | Does | Kind |
+|---|---|---|
+| `cmd+l` | split the editor right | mine |
+| `cmd+k` | split the editor left (it blocks VS Code's `cmd+k …` keys; the lab, F9) | mine |
+| `cmd+o` | split the editor up | mine |
+| `shift+enter` | in the terminal: a new line in Claude's prompt | mine |
+| `cmd+p` | open a file by name | default |
+| `cmd+shift+p` | run any command by name | default |
+| `cmd+j` | show or hide the terminal panel | default |

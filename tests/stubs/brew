@@ -1,0 +1,15 @@
+#!/bin/bash
+# Fake brew for tests: logs this call to $STUB_LOG (and $STUB_BREW_ENV), then exits with $STUB_EXIT.
+# For `brew bundle cleanup`, `check` and `dump` it first prints the file the test names in
+# $STUB_BREW_CLEANUP, $STUB_BREW_CHECK or $STUB_BREW_DUMP, the way the real brew would print its list.
+
+printf '%s\n' "brew${*:+ $*}" >> "${STUB_LOG:-/dev/null}" # one line: the name, then the arguments
+# The same call with the HOMEBREW_NO_AUTO_UPDATE it was given, so a test can check a read-only
+# call told brew not to update itself first.
+printf '%s\n' "brew${*:+ $*} NO_AUTO_UPDATE=${HOMEBREW_NO_AUTO_UPDATE:-}" >> "${STUB_BREW_ENV:-/dev/null}"
+case "${1:-} ${2:-}" in
+  "bundle cleanup") cat "${STUB_BREW_CLEANUP:-/dev/null}" ;; # what's installed but not in the Brewfile
+  "bundle check") cat "${STUB_BREW_CHECK:-/dev/null}" ;;     # what's in the Brewfile but not installed
+  "bundle dump") cat "${STUB_BREW_DUMP:-/dev/null}" ;;       # the Brewfile brew would write
+esac
+exit "${STUB_EXIT:-0}"                                        # 0 unless the test asks for a failure

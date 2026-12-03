@@ -1,0 +1,33 @@
+# ~/.config/git/config: git's settings for every repo on this Mac. `mise run install` links it here.
+# Your name and email aren't here: they come from the local gitconfig at the bottom, which is
+# included last so it wins.
+
+[fetch]
+	prune = true                     # a fetch also drops your copies of branches deleted on the remote
+[push]
+	default = current                # a bare `git push` pushes this branch to the same name on the remote
+[init]
+	defaultBranch = main             # a new repo starts on main
+
+# delta: diffs in color with line numbers, the old and new side by side.
+[core]
+	pager = delta                    # git diff, log -p and show page through delta
+[interactive]
+	diffFilter = delta --color-only  # `git add -p` shows delta's colors too
+[delta]
+	side-by-side = true              # the old version on the left, the new on the right
+	navigate = true                  # n and N jump to the next and previous file
+
+# Merges: VS Code's merge editor, which `git mergetool` opens.
+[merge]
+	tool = vscode                    # the merge tool defined below
+[mergetool "vscode"]
+	cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED  # VS Code's 3-way merge; git waits until you close it
+
+# wt, the branch-session command (zsh/70-wt.zsh).
+[wt]
+	prefix = phil-                   # `wt new tidy` makes the branch phil-tidy; in a repo with its own rules for branch names, `git config wt.prefix ""` turns it off
+
+# Last: this Mac's identity and client settings, from the local folder.
+[include]
+	path = ~/.config/local-overrides/gitconfig

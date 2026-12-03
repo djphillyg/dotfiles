@@ -1,0 +1,55 @@
+#!/bin/bash
+#MISE description="Rewrite the Brewfile and vscode/extensions.txt from what this Mac has installed"
+#USAGE flag "-n --dry-run" help="Print which files would change, and change nothing"
+# Afterwards, review the change with `jj diff --git Brewfile vscode/extensions.txt`.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+command -v brew >/dev/null || { echo "capture: no \`brew\` command; install Homebrew first (README, step 1)" >&2; exit 1; }
+command -v code >/dev/null || { echo "capture: no \`code\` command; in VS Code run 'Shell Command: Install code in PATH'" >&2; exit 1; }
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/capture.XXXXXX")" # the new files are built here, then moved in
+trap 'rm -rf "$tmp"' EXIT
+
+# The Brewfile: a fixed header, then brew's dump. brew adds a description comment above each line
+# (Homebrew 7 always does; its old --describe flag is gone). Taps, formulae and casks only:
+# VS Code extensions are in vscode/extensions.txt, node and npm tools in config/mise/config.toml.
+{
+  echo "# Brewfile: the Homebrew programs and apps on this Mac. \`mise run brew:install\` installs them."
+  echo "# \`mise run capture\` rewrites this file from what's installed, and \`mise run brew:audit\` lists"
+  echo "# the differences. Each description comment comes from Homebrew."
+  # HOMEBREW_NO_AUTO_UPDATE=1: no `brew update` first; the dump only reads what's installed.
+  HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --file=- --taps --formulae --casks > "$tmp/dump" ||
+    { echo "capture: brew bundle dump failed; nothing was changed" >&2; exit 1; }
+  # brew writes no description for a tap, so give each tap line one.
+  awk '/^tap / && prev !~ /^#/ { print "# a tap: an extra collection of formulae, from GitHub" } { print; prev = $0 }' "$tmp/dump"
+} > "$tmp/Brewfile"
+
+# The VS Code extensions, one ID per line, after a fixed header.
+{
+  echo "# vscode/extensions.txt: the VS Code extensions \`mise run vscode:install\` installs, one ID per line."
+  echo "# Refresh it from this Mac with \`mise run capture\`. Default profile only."
+  code --list-extensions || { echo "capture: code --list-extensions failed; nothing was changed" >&2; exit 1; }
+} > "$tmp/extensions.txt"
+
+# Move each new file in, or print that it would change.
+for pair in "Brewfile:Brewfile" "extensions.txt:vscode/extensions.txt"; do
+  new="$tmp/${pair%%:*}" file="${pair#*:}"
+  if cmp -s "$new" "$DOTFILES/$file"; then
+    say OK "$file (no change)"
+    continue
+  fi
+  say WRITE "$file"
+  run cp "$new" "$DOTFILES/$file"
+done
+
+if [ "$dry_run" = true ]; then echo "(dry run: nothing was changed)"; exit 0; fi
+# What changed, for review with `jj diff --git`. Skipped outside a jj repo (the tests).
+if (cd "$DOTFILES" && jj root >/dev/null 2>&1); then
+  (cd "$DOTFILES" && jj diff --stat Brewfile vscode/extensions.txt)
+fi

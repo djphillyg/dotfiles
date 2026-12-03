@@ -1,0 +1,168 @@
+#!/bin/bash
+#MISE description="Check that each file in ~/.config/local-overrides/ exists and is in effect"
+# One line per file: OK, OFF (what reads it is in place, but it isn't in effect), MISSING, or
+# WARN "not wired yet" (what reads it isn't in place yet). Then WARN lines for local config kept
+# outside the folder. Exits 1 on any MISSING or OFF.
+# shellcheck disable=SC2088 # every ~ in this file is in a message, for display; none is a path to expand
+set -uo pipefail # no -e: a failing check is an answer, not an error
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+cd "$HOME" || exit 2 # check from ~, so no repo's own config gets in the way
+LO="$LOCAL_OVERRIDES"
+status=0
+
+ok() { say OK "$1 ($2)"; }
+off() { say OFF "$1 ($2)"; status=1; }
+unwired() { say WARN "$1: not wired yet ($2)"; }
+missing() { say MISSING "$1 ($(tilde "$LO/$1") doesn't exist; \`mise run local:init\` makes it)"; status=1; }
+
+# links_into_repo <path>: true if <path> is a link to something inside $DOTFILES.
+links_into_repo() {
+  [ -L "$1" ] || return 1
+  case "$(readlink -f "$1" 2>/dev/null)" in "$(cd "$DOTFILES" && pwd -P)"/*) return 0 ;; esac
+  return 1
+}
+
+# resolves_to <link> <file>: true if <link> is a link that ends up at <file>.
+resolves_to() { [ -L "$1" ] && [ "$(readlink -f "$1" 2>/dev/null)" = "$(readlink -f "$2" 2>/dev/null)" ]; }
+
+lower() { tr '[:upper:]' '[:lower:]'; }
+
+# tmux_predates_link: true if the running tmux server started before ~/.config/tmux/tmux.conf was
+# linked, so it's still running the config it started with.
+tmux_predates_link() {
+  local started linked
+  started="$(tmux display-message -p '#{start_time}' 2>/dev/null)"
+  linked="$(stat -f %m "$HOME/.config/tmux/tmux.conf" 2>/dev/null)" # the link's own time: no -L
+  case "$started$linked" in '' | *[!0-9]*) return 1 ;; esac # either one unknown: can't tell
+  [ "$started" -lt "$linked" ]
+}
+
+# --- zshrc: a new interactive shell has to set the file's marker.
+f=zshrc
+# shellcheck disable=SC2016 # the new zsh expands $LOCAL_OVERRIDES_ZSH, not this script
+probe='print -r -- "LOCAL_OVERRIDES_ZSH=$LOCAL_OVERRIDES_ZSH"'
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! links_into_repo "$HOME/.zshrc"; then unwired $f "~/.zshrc isn't linked from the repo yet"
+elif env -u LOCAL_OVERRIDES_ZSH zsh -ic "$probe" </dev/null 2>/dev/null |
+  grep -qx 'LOCAL_OVERRIDES_ZSH=1'; then ok $f "a new shell sets LOCAL_OVERRIDES_ZSH=1"
+else off $f "a new shell doesn't set LOCAL_OVERRIDES_ZSH=1, so ~/.zshrc isn't loading it"
+fi
+
+# --- gitconfig: git's user.email has to come from this file.
+f=gitconfig
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! links_into_repo "$HOME/.config/git/config"; then unwired $f "~/.config/git/config isn't linked from the repo yet"
+elif [ -z "$(git config --file "$LO/$f" user.email 2>/dev/null)" ]; then say WARN "$f: no user.email in it yet"
+else
+  origin="$(git config --global --includes --show-origin user.email 2>/dev/null | cut -f 1)"
+  if [ "$origin" = "file:$LO/$f" ]; then ok $f "git's user.email comes from it"
+  else off $f "git's user.email comes from ${origin#file:}, not from this file"
+  fi
+fi
+
+# --- jj.toml: jj's user.email has to be the one in this file.
+f=jj.toml
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! resolves_to "$HOME/.config/jj/conf.d/local.toml" "$LO/$f"; then unwired $f "~/.config/jj/conf.d/local.toml doesn't link to it yet"
+else
+  want="$(sed -n 's/^[[:space:]]*\(user\.\)\{0,1\}email[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\2/p' "$LO/$f" | head -n 1)"
+  if [ -z "$want" ]; then say WARN "$f: no email in it yet"
+  elif [ "$(jj config get user.email 2>/dev/null)" = "$want" ]; then ok $f "jj's user.email comes from it"
+  else off $f "jj's user.email isn't the one in this file; another jj config sets it later"
+  fi
+fi
+
+# --- ssh_config: ssh has to resolve the file's first host to that host's HostName.
+f=ssh_config
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! grep -Eqi '^[[:space:]]*Include[[:space:]].*local-overrides/ssh_config' "$HOME/.ssh/config" 2>/dev/null; then
+  unwired $f "~/.ssh/config has no Include line for it yet"
+else
+  host="$(awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/) { print $i; exit } }' "$LO/$f")"
+  if [ -z "$host" ]; then say WARN "$f: no Host in it yet"
+  else
+    want="$(awk -v h="$host" '
+      tolower($1) == "host" { mine = 0; for (i = 2; i <= NF; i++) if ($i == h) mine = 1; next }
+      mine && tolower($1) == "hostname" { print $2; exit }' "$LO/$f")"
+    want="${want:-$host}"
+    got="$(ssh -G -F "$HOME/.ssh/config" "$host" 2>/dev/null | awk '$1 == "hostname" { print $2; exit }')"
+    if [ "$(printf '%s' "$got" | lower)" = "$(printf '%s' "$want" | lower)" ]; then ok $f "ssh resolves $host to $want"
+    else off $f "ssh resolves $host to '${got:-nothing}', not $want"
+    fi
+  fi
+fi
+
+# --- tmux.conf: the running tmux has to have the file's marker set.
+f=tmux.conf
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! links_into_repo "$HOME/.config/tmux/tmux.conf"; then unwired $f "~/.config/tmux/tmux.conf isn't linked from the repo yet"
+elif ! tmux list-sessions >/dev/null 2>&1; then unwired $f "tmux isn't running"
+elif [ "$(tmux show -gv @local_overrides 2>/dev/null)" = 1 ]; then ok $f "tmux has @local_overrides set"
+elif tmux_predates_link; then
+  unwired $f "the running tmux started before ~/.config/tmux/tmux.conf was linked; restart tmux to load it"
+else off $f "tmux doesn't have @local_overrides set; reload it with prefix r"
+fi
+
+# --- claude-settings.json: it has to be no newer than the last claude:settings merge.
+f=claude-settings.json
+merge="$HOME/.claude/settings.last-merge.json"
+if [ ! -e "$LO/$f" ]; then missing $f
+elif [ ! -e "$merge" ]; then unwired $f "\`mise run claude:settings\` hasn't run yet"
+elif [ "$LO/$f" -nt "$merge" ]; then off $f "it changed after the last merge; run \`mise run claude:settings\`"
+else ok $f "merged into ~/.claude/settings.json"
+fi
+
+# --- CLAUDE.md: the global CLAUDE.md has to end by importing it.
+f=CLAUDE.md
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! links_into_repo "$HOME/.claude/CLAUDE.md"; then unwired $f "~/.claude/CLAUDE.md isn't linked from the repo yet"
+elif [ "$(awk 'NF { last = $0 } END { print last }' "$HOME/.claude/CLAUDE.md")" = '@~/.config/local-overrides/CLAUDE.md' ]; then
+  ok $f "~/.claude/CLAUDE.md imports it"
+else off $f "~/.claude/CLAUDE.md doesn't end with @~/.config/local-overrides/CLAUDE.md"
+fi
+
+# --- mise.toml: mise has to list the config.local.toml link among its config files.
+f=mise.toml
+if [ ! -e "$LO/$f" ]; then missing $f
+elif ! resolves_to "$HOME/.config/mise/config.local.toml" "$LO/$f"; then unwired $f "~/.config/mise/config.local.toml doesn't link to it yet"
+elif mise config ls 2>/dev/null | grep -qF '.config/mise/config.local.toml'; then ok $f "mise reads it as ~/.config/mise/config.local.toml"
+else off $f "mise config ls doesn't list ~/.config/mise/config.local.toml"
+fi
+
+# --- skills/: every local skill has to be linked into ~/.claude/skills/.
+f=skills/
+if [ ! -d "$LO/skills" ]; then missing $f
+else
+  count=0 unlinked=""
+  for skill in "$LO"/skills/*/; do
+    [ -d "$skill" ] || continue
+    skill="${skill%/}" count=$((count + 1))
+    resolves_to "$HOME/.claude/skills/${skill##*/}" "$skill" || unlinked="$unlinked ${skill##*/}"
+  done
+  if [ -n "$unlinked" ]; then off $f "not linked into ~/.claude/skills:$unlinked; run \`mise run local:init\`"
+  else ok $f "$count linked into ~/.claude/skills"
+  fi
+fi
+
+# --- Strays: local config kept outside the folder.
+[ -e "$HOME/.gitconfig" ] &&
+  say WARN "~/.gitconfig: git reads it after ~/.config/git/config, so it wins; move its settings to $(tilde "$LO/gitconfig")"
+for stray in "$HOME"/.gitconfig-*; do
+  [ -e "$stray" ] && say WARN "$(tilde "$stray"): local git config outside the local folder; move it into $(tilde "$LO")/"
+done
+if [ -d "$HOME/.oh-my-zsh/custom" ]; then
+  while IFS= read -r stray; do
+    case "$stray" in
+      ./example.zsh | ./plugins/example/example.plugin.zsh | ./themes/example.zsh-theme) ;; # shipped with oh-my-zsh
+      *) say WARN "~/.oh-my-zsh/custom/${stray#./}: shell config outside the local folder; move it into $(tilde "$LO/zshrc")" ;;
+    esac
+  done < <(cd "$HOME/.oh-my-zsh/custom" && find . -type f ! -name .DS_Store | sort)
+fi
+
+exit "$status"

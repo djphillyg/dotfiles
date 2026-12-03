@@ -1,0 +1,25 @@
+// VS Code's custom keys (default profile). `mise run install` links this file into
+// ~/Library/Application Support/Code/User/. Every key here is also listed in KEYS.md.
+// Comments are allowed here (it's JSONC).
+[
+    {
+        "key": "cmd+l",                                    // ⌘L
+        "command": "workbench.action.splitEditorRight"     // splits the editor to the right
+    },
+    {
+        "key": "cmd+k",                                    // ⌘K (it shadows VS Code's ⌘K chords; lab row F9)
+        "command": "workbench.action.splitEditorLeft"      // splits the editor to the left
+    },
+    {
+        "key": "cmd+o",                                    // ⌘O
+        "command": "workbench.action.splitEditorUp"        // splits the editor upward
+    },
+    {
+        "key": "shift+enter",                              // ⇧Enter in the terminal
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+            "text": "\u001b\r"                             // sends Esc+Enter: a new line in Claude's prompt instead of sending it
+        },
+        "when": "terminalFocus"                            // only while the terminal has focus
+    }
+]

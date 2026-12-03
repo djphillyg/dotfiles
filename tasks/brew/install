@@ -1,0 +1,26 @@
+#!/bin/bash
+#MISE description="Install every program and app in the Brewfile that Homebrew doesn't have yet"
+#USAGE flag "-n --dry-run" help="Print what would be installed, and install nothing"
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+brewfile="$DOTFILES/Brewfile"
+[ -f "$brewfile" ] || { echo "brew:install: no $brewfile" >&2; exit 2; }
+command -v brew >/dev/null || { echo "brew:install: no \`brew\` command; install Homebrew first (README, step 1)" >&2; exit 1; }
+
+if [ "$dry_run" = true ]; then
+  # A dry run reports and never fails: list what's missing, exit 0.
+  missing="$(brew_missing "$brewfile")" || exit 2
+  if [ -n "$missing" ]; then printf '%s\n' "$missing" | sed 's/^/INSTALL /'
+  else say OK "everything in the Brewfile is installed"
+  fi
+  echo "(dry run: nothing was installed)"
+  exit 0
+fi
+
+brew bundle --file "$brewfile" # installs what's missing and upgrades what's outdated

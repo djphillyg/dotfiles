@@ -1,0 +1,7 @@
+// ~/.config/local-overrides/claude-settings.json: Claude Code settings for this Mac or client
+// only: work plugins and their marketplaces, auto mode's work context, hooks that use this Mac's
+// programs. `mise run claude:settings` lays it over the repo's claude/settings.json and writes
+// ~/.claude/settings.json: a single value here wins, objects merge, lists are joined.
+// Lines that start with // are comments. For example:
+//   {"enabledPlugins": {"some-plugin@work-marketplace": true}}
+{}

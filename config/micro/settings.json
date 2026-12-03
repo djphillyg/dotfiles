@@ -1,0 +1,15 @@
+// ~/.config/micro/settings.json: micro's settings (micro is the editor in the layout's editor
+// pane, and $EDITOR). `mise run install` links it there; the folder itself stays real, so the
+// backups and history micro keeps in ~/.config/micro/ stay out of the repo.
+// micro reads // comments here. But changing a setting from inside micro (ctrl+e, then
+// `set <option> <value>`) rewrites this file without them: jj shows that as a change to the repo.
+// Only what differs from micro's defaults, or is worth knowing, is here.
+{
+    // simple: colors only from the terminal's 16, so micro follows kitty's light and dark
+    // themes, where each of those colors is at 7:1 contrast or better. To try another for this
+    // session: ctrl+e, then `set colorscheme ` and Tab to list them.
+    "colorscheme": "simple",
+    // Click to place the cursor, drag to select, the wheel scrolls (micro's default, kept on).
+    // Shift-drag in kitty still selects with kitty itself.
+    "mouse": true
+}

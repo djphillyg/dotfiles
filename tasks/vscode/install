@@ -1,0 +1,35 @@
+#!/bin/bash
+#MISE description="Install each VS Code extension in vscode/extensions.txt that VS Code doesn't have yet"
+#USAGE flag "-n --dry-run" help="Print what would be installed, and install nothing"
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+list="$DOTFILES/vscode/extensions.txt"
+[ -f "$list" ] || { echo "vscode:install: no $list" >&2; exit 2; }
+command -v code >/dev/null || { echo "vscode:install: no \`code\` command; in VS Code run 'Shell Command: Install code in PATH'" >&2; exit 1; }
+
+# What VS Code has now, lowercased: extension IDs ignore case.
+installed="$(code --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+nl='
+'
+status=0
+while IFS= read -r ext; do
+  ext="${ext%%#*}"; ext="${ext//[[:space:]]/}" # drop comments and spaces
+  [ -n "$ext" ] || continue
+  low="$(printf '%s' "$ext" | tr '[:upper:]' '[:lower:]')"
+  case "$nl$installed$nl" in
+    *"$nl$low$nl"*) say OK "$ext" ;;
+    *)
+      say INSTALL "$ext"
+      run code --install-extension "$ext" >/dev/null || { say SKIP "$ext (code couldn't install it)"; status=1; }
+      ;;
+  esac
+done < "$list"
+
+if [ "$dry_run" = true ]; then echo "(dry run: nothing was installed)"; fi
+exit "$status"

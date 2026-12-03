@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Test fixture: print every usage_ variable this task was given"
+# Used by tests/harness.bats to check that run_task turns --flags into usage_ variables.
+
+for name in $(compgen -v usage_); do # every shell variable whose name starts with usage_
+  printf '%s=%s\n' "$name" "${!name}" # print it as name=value
+done

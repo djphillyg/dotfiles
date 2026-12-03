@@ -1,0 +1,95 @@
+#!/bin/bash
+#MISE description="Write ~/.claude/settings.json: the repo's claude/settings.json merged with the local claude-settings.json"
+#USAGE flag "-n --dry-run" help="Print the keys that would change, and write nothing"
+#USAGE flag "-f --force" help="Write even over changes made in the live file since the last merge (it's backed up first)"
+# ~/.claude/settings.json is generated, never linked: Claude Code writes to it itself (/config,
+# /model, /plugin), and through a link those writes would land in the repo. This task writes it
+# as claude/settings.json with ~/.config/local-overrides/claude-settings.json laid over it (no
+# local file counts as {}): objects merge key by key, lists are joined (each item once, so deny
+# lists and hooks add up), and for a single value the local file wins. In both files, a line
+# starting with // is a comment.
+#
+# It keeps a copy of what it wrote, ~/.claude/settings.last-merge.json. If the live file changed
+# since then, and the new merge doesn't already agree with that change, it names the keys (never
+# their values) and stops: copy each change into one of the two files, then run it again, or pass
+# --force. On the first run there's no copy, so it can't tell a hand change from an old setting:
+# any difference needs --force. The effort level /effort saves per model doesn't count as a
+# change. Ported from Setup A's make.sh.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+command -v jq >/dev/null || { echo "claude:settings: needs jq (\`mise run brew:install\` installs it)" >&2; exit 2; }
+[ -f "$DOTFILES/claude/settings.json" ] || { echo "claude:settings: no $DOTFILES/claude/settings.json" >&2; exit 2; }
+
+dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" # where Claude Code keeps its settings
+live="$dir/settings.json"                 # the file Claude Code reads
+last="$dir/settings.last-merge.json"      # what this task last wrote there
+merged="$(claude_merge)" || exit 2
+
+# changes: the keys the live file would change in, one jq path per line.
+# stop: why writing would lose something: "changed" (the live file changed since the last
+# merge), "first" (no last-merge copy to tell), or "broken" (the live file isn't JSON).
+changes="" stop="" lost=""
+if [ -f "$live" ]; then
+  if ! live_json="$(jq -c . "$live" 2>/dev/null)" || [ -z "$live_json" ]; then
+    stop=broken
+  else
+    # shellcheck disable=SC2016 # the $x and $y here are jq's, not the shell's
+    changes="$(claude_jq -rn --argjson x "$live_json" --argjson y "$merged" \
+      'include "claude-settings"; differ($x | normalise; $y | normalise)')"
+    if [ -n "$changes" ] && [ -f "$last" ]; then
+      # shellcheck disable=SC2016 # jq's variables again
+      lost="$(claude_jq -rn --slurpfile l "$last" --argjson v "$live_json" --argjson m "$merged" \
+        'include "claude-settings"; conflicts($l[0] | normalise; $v | normalise; $m | normalise)')"
+      [ -z "$lost" ] || stop=changed
+    elif [ -n "$changes" ]; then
+      stop=first lost="$changes"
+    fi
+  fi
+fi
+
+# What would change.
+if [ ! -f "$live" ]; then
+  say WRITE "$(tilde "$live") (new)"
+elif [ "$stop" = broken ]; then
+  say CHANGE "$(tilde "$live") (all of it: it isn't valid JSON now)"
+elif [ -z "$changes" ]; then
+  say OK "$(tilde "$live") (it's the merge already)"
+else
+  printf '%s\n' "$changes" | sed 's/^/CHANGE  /'
+fi
+
+# Stop before losing a change, unless --force.
+if [ -n "$stop" ] && [ "$force" != true ]; then
+  case "$stop" in
+    changed) say STOP "$(tilde "$live") changed since the last merge (by Claude Code or by hand), and the merge would undo these keys:" ;;
+    first)   say STOP "there's no $(tilde "$last") yet (the first run), so this can't tell whether each key below differs because of your live file or because of the two settings files:" ;;
+    broken)  say STOP "$(tilde "$live") isn't valid JSON, so this can't tell what in it is yours:" ;;
+  esac
+  [ -z "$lost" ] || printf '%s\n' "$lost" | sed 's/^/        /'
+  echo "        Copy what you want to keep into claude/settings.json or $(tilde "$LOCAL_OVERRIDES/claude-settings.json"),"
+  echo "        then run this again. --force writes the merge anyway; the old file goes to the backups first."
+  if [ "$dry_run" = true ]; then echo "(dry run: nothing was written; a real run would stop here)"; exit 0; fi
+  exit 1
+fi
+
+if [ "$dry_run" = true ]; then echo "(dry run: nothing was written)"; exit 0; fi
+
+ensure_dir "$dir"
+if [ -f "$live" ] && { [ -n "$changes" ] || [ "$stop" = broken ]; }; then
+  backup_path "$live" || exit 1 # moves the old file into this run's dated backup folder
+fi
+if [ ! -f "$live" ]; then
+  printf '%s\n' "$merged" > "$live.new.$$" && mv "$live.new.$$" "$live" # whole, or not at all
+  say WRITE "$(tilde "$live")"
+fi
+# The copy the next run (and doctor) compares against: the live file as it is now, the merge.
+if [ ! -f "$last" ] || [ "$(jq -S . "$last" 2>/dev/null)" != "$(jq -S . "$live")" ]; then
+  cp "$live" "$last.new.$$" && mv "$last.new.$$" "$last"
+  say WRITE "$(tilde "$last")"
+fi

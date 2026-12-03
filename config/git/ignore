@@ -1,0 +1,20 @@
+# ~/.config/git/ignore: files git ignores in every repo on this Mac. (Comments sit on their own lines.)
+
+# Claude Code's per-repo local settings, which hold your own permission choices
+**/.claude/settings.local.json
+
+# Claude Code's scratch folder for tracking its own writes
+**/.claude/.cc-writes/
+
+# macOS's folder-view settings file, which Finder drops everywhere
+.DS_Store
+
+# mise's per-repo files for this Mac only, and the keys `mise run secret:add` stores
+mise.local.toml
+mise.local.keys.json
+
+# direnv's per-folder settings, which often hold keys
+.envrc
+
+# the worktrees Claude Code makes inside a repo, one per branch
+.claude/worktrees/

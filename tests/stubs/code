@@ -1,0 +1,6 @@
+#!/bin/bash
+# Fake code for tests: logs this call to $STUB_LOG, then exits with $STUB_EXIT.
+
+printf '%s\n' "code${*:+ $*}" >> "${STUB_LOG:-/dev/null}" # one line: the name, then the arguments
+if [ "${1:-}" = --list-extensions ]; then cat "${STUB_CODE_EXTENSIONS:-/dev/null}"; exit 0; fi # the "installed" list the test supplies
+exit "${STUB_EXIT:-0}"                                        # 0 unless the test asks for a failure

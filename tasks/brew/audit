@@ -1,0 +1,33 @@
+#!/bin/bash
+#MISE description="List the differences between the Brewfile and what Homebrew has installed; changes nothing"
+# NOT IN BREWFILE <name>: installed, but not in the Brewfile (`mise run capture` adds it).
+# NOT INSTALLED <name>: in the Brewfile, but not installed (`mise run brew:install` installs it).
+# Prints nothing and exits 0 when they match; exits 1 when there's a line; 2 when brew can't read the Brewfile.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+brewfile="$DOTFILES/Brewfile"
+[ -f "$brewfile" ] || { echo "brew:audit: no $brewfile" >&2; exit 2; }
+command -v brew >/dev/null || { echo "brew:audit: no \`brew\` command; install Homebrew first (README, step 1)" >&2; exit 1; }
+
+# Installed but not in the Brewfile. Without --force, `brew bundle cleanup` only lists and removes
+# nothing. --formulae --casks --taps leaves VS Code extensions out: vscode/extensions.txt has those.
+# HOMEBREW_NO_AUTO_UPDATE=1: no `brew update` first, since this only reads (brew_missing does the same).
+extra="$(HOMEBREW_NO_AUTO_UPDATE=1 brew bundle cleanup --file "$brewfile" --formulae --casks --taps 2>&1)" || true # exits 1 when it lists something
+extra="$(printf '%s\n' "$extra" | awk '
+  /^Would uninstall (formulae|casks):$/ || /^Would untap:$/ { on = 1; next } # a list of names follows
+  /^Would / || /^Run / { on = 0; next }                                     # another list (VS Code, brew cleanup) or the end
+  on { for (i = 1; i <= NF; i++) print $i }                                 # one name, or a row of names
+')"
+missing="$(brew_missing "$brewfile")" || exit 2
+
+# No here-strings or heredocs: bash 3.2 writes those to a temp file, which can fail in the sandbox.
+status=0
+[ -z "$extra" ] || { printf '%s\n' "$extra" | sed 's/^/NOT IN BREWFILE /'; status=1; }
+[ -z "$missing" ] || { printf '%s\n' "$missing" | sed 's/^/NOT INSTALLED /'; status=1; }
+exit "$status"

@@ -1,0 +1,14 @@
+# ~/.config/local-overrides/zshrc: shell lines for this Mac or this client only. Never in the repo.
+# Read by the last line of ~/.zshrc, in every new shell.
+
+# Lets `mise run local` see this file loaded. Leave it in.
+export LOCAL_OVERRIDES_ZSH=1
+
+# A short command that opens a shell on the remote box:
+# alias remote-box='ssh remote-box.example'
+
+# The AWS profile your client tools use by default:
+# export AWS_PROFILE=client-dev
+
+# A folder of client scripts, added to the command search path:
+# path+=("$HOME/repos/client-tools/bin")

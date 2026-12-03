@@ -1,0 +1,8 @@
+# This repo's own tools and tasks. `mise tasks` lists the tasks; `mise run <task>` runs one.
+
+[tools]
+bats = "1.14.0"       # the test runner for tests/*.bats, installed for this repo only
+shellcheck = "0.11.0" # the bash checker `mise run test` runs on every task file
+
+[task_config]
+includes = ["tasks"] # every executable file under tasks/ is a task: tasks/brew/install is `brew:install`

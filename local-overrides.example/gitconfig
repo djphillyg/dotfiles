@@ -1,0 +1,11 @@
+# ~/.config/local-overrides/gitconfig: your git identity and client-specific git settings.
+# Read by the last [include] in ~/.config/git/config, for every git command, so it wins over the repo's.
+
+# Who your commits say they're from:
+# [user]
+# 	name = Your Name
+# 	email = you@client.example
+
+# A different identity for every repo under one folder (for example, a client's repos):
+# [includeIf "gitdir:~/repos/client/"]
+# 	path = ~/.config/local-overrides/gitconfig-client

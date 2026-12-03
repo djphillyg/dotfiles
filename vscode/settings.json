@@ -1,0 +1,76 @@
+// VS Code's user settings (default profile). `mise run install` links this file into
+// ~/Library/Application Support/Code/User/. VS Code's Settings screen edits it in place, so a
+// change you make there shows up in `jj diff`. Comments are allowed here (it's JSONC).
+{
+    "notebook.output.wordWrap": true,                           // wrap long notebook output instead of scrolling sideways
+    "notebook.lineNumbers": "on",                               // line numbers in notebook cells
+    "workbench.secondarySideBar.defaultVisibility": "hidden",   // the right-hand side bar starts closed
+    "github.copilot.chat.welcomeMessage": "hide",               // no Copilot chat welcome screen
+    "workbench.view.alwaysShowHeaderActions": false,            // a view's header buttons show only on hover
+    "workbench.panel.defaultLocation": "bottom",                // the terminal/problems panel sits at the bottom
+    "workbench.sideBar.location": "left",                       // the file explorer side bar is on the left
+    "workbench.editor.empty.hint": "hidden",                    // no hint text in an empty editor
+    "editor.fontSize": 20,                                      // text size in editors
+    "terminal.integrated.fontSize": 16,                         // text size in VS Code's terminal
+    "security.workspace.trust.untrustedFiles": "open",          // open files from untrusted folders without asking
+    "github.copilot.enable": {                                  // Copilot completions, per file type:
+        "*": false,                                             //   off everywhere
+        "plaintext": false,                                     //   off in plain text
+        "markdown": false,                                      //   off in Markdown
+        "scminput": false                                       //   off in the commit message box
+    },
+    "python.analysis.typeCheckingMode": "standard",             // Pylance checks types at the standard level
+    "editor.accessibilitySupport": "on",                        // tuned for screen readers and zoom
+    "claudeCode.preferredLocation": "panel",                    // the Claude Code extension opens in the panel
+    "cursor.cpp.disabledLanguages": [                           // Cursor's tab completion is off for:
+        "plaintext",                                            //   plain text
+        "markdown",                                             //   Markdown
+        "scminput"                                              //   the commit message box
+    ],
+    "workbench.colorTheme": "Default High Contrast",            // the high-contrast dark theme
+    "python.defaultInterpreterPath": "/opt/homebrew/bin/python3", // Homebrew's Python, when a folder has no venv
+    "python.terminal.useEnvFile": true,                         // terminals load the folder's .env file
+    "workbench.settings.applyToAllProfiles": [                  // settings shared by every VS Code profile:
+        "python.terminal.useEnvFile"                            //   the .env loading above
+    ],
+    "cursorpyright.analysis.typeCheckingMode": "standard",      // Cursor's Python checker at the standard level
+    "claudeCode.useTerminal": true,                             // the Claude Code extension runs claude in a terminal
+    "accessibility.signals.lineHasBreakpoint": {                // no sound on a line with a breakpoint
+        "sound": "off"
+    },
+    "accessibility.signals.lineHasError": {                     // no sound on a line with an error
+        "sound": "off"
+    },
+    "accessibility.signals.terminalBell": {                     // no sound for the terminal bell
+        "sound": "off"
+    },
+    "accessibility.signalOptions.volume": 0,                    // accessibility sounds muted
+    "accessibility.signals.onDebugBreak": {                     // no sound when the debugger stops
+        "sound": "off"
+    },
+    "accessibility.signals.noInlayHints": {                     // no sound on a line without inlay hints
+        "sound": "off"
+    },
+    "accessibility.signals.taskCompleted": {                    // no sound when a task finishes
+        "sound": "off"
+    },
+    "accessibility.signals.notebookCellCompleted": {            // no sound when a notebook cell finishes
+        "sound": "off"
+    },
+    "accessibility.signals.notebookCellFailed": {               // no sound when a notebook cell fails
+        "sound": "off"
+    },
+    "accessibility.signals.diffLineInserted": {                 // no sound on an added line in a diff
+        "sound": "off"
+    },
+    "accessibility.signals.diffLineDeleted": {                  // no sound on a removed line in a diff
+        "sound": "off"
+    },
+    "accessibility.signals.diffLineModified": {                 // no sound on a changed line in a diff
+        "sound": "off"
+    },
+    "git.ignoreRebaseWarning": true,                            // don't warn about a rebase in progress
+    "explorer.confirmDelete": false,                            // delete files from the explorer without asking
+    "window.autoDetectColorScheme": false,                      // keep the theme above even when macOS switches dark/light
+    "chat.viewSessions.orientation": "stacked"                  // chat sessions list stacks vertically
+}
