@@ -303,7 +303,7 @@ Phil is away until Task 23; the building Claude works around these and moves on.
 | 22 | The five keys move (phase 5 ends) | skipped: no work under way, so no keys to move (Phil, 2026-12-03). `~/.secrets.zsh` stays as it is | |
 | 23 | `keys` and `keys:check` | done (no tests, per Phil; `keys:check` passes on the real configs, and caught a broken copy) | the Task 23 commit |
 | 24 | Tip, menu, coach (phase 6 ends) | done (no tests, per Phil) | the Task 24 commit |
-| 25 | `setup` and the removals | not started | |
+| 25 | `setup` and the removals | done (no tests, per Phil): `mise run setup` runs the nine steps; nvm, direnv and Homebrew's node and bun uninstalled; Homebrew's bash kept (scripts may use bash 5); `wd` and the iTerm2 hooks kept for now | the Task 25 commit |
 | 26 | From scratch and navigation checks (build ends) | not started | |
 
 ## Questions coming up

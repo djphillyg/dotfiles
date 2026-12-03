@@ -1,0 +1,72 @@
+#!/bin/bash
+#MISE description="Set up this Mac from the repo, start to finish: oh-my-zsh, links, the local folder, Homebrew, mise, Claude Code, Claude's settings, VS Code, then the doctor"
+#USAGE flag "-n --dry-run" help="Show what every step would do, and change nothing"
+# The nine steps, in order. It prints "== <n>/9 <step>" before each one and stops at the first
+# that fails; run it again after fixing that, since every step skips what's already done.
+# Step 2 shows install's dry run and asks before linking anything.
+set -euo pipefail
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+n=0
+step() { n=$((n + 1)); echo; echo "== $n/9 $1"; } # the heading before each step
+# task <path> [args…]: run one of the repo's tasks by its path, as mise would, with --dry-run
+# passed on as usage_dry_run (that's how mise hands it to a task).
+task() {
+  local path=$1; shift
+  usage_dry_run="$dry_run" "$root/$path" "$@"
+}
+
+step "oh-my-zsh"
+if [ -d "$HOME/.oh-my-zsh" ]; then
+  say OK "$(tilde "$HOME/.oh-my-zsh") is there"
+elif [ "$dry_run" = true ]; then
+  say INSTALL "oh-my-zsh, with its own installer (it won't touch ~/.zshrc)"
+else
+  # RUNZSH=no: don't start zsh afterwards. CHSH=no: don't change the login shell (macOS's is zsh
+  # already). KEEP_ZSHRC=yes: leave ~/.zshrc alone; step 2 links the repo's there.
+  RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+fi
+
+step "links (install)"
+usage_dry_run=true "$root/tasks/install"           # always the dry run first
+if [ "$dry_run" != true ]; then
+  printf 'Link these into your home folder? Files in the way go to the backups. [y/N] '
+  read -r answer || answer=""
+  case "$answer" in
+    [yY]*) usage_force=true task tasks/install ;;        # --force: anything in the way is backed up, then linked
+    *) echo "setup: stopped before linking; nothing after this step ran"; exit 1 ;;
+  esac
+fi
+
+step "the local folder (local:init)"
+task config/mise/tasks/local/init
+
+step "Homebrew's programs and apps (brew:install)"
+task tasks/brew/install
+
+step "the global runtimes (mise install)"
+# From $HOME, so mise installs the global config's tools (node, bun, …), not this repo's.
+if [ "$dry_run" = true ]; then (cd "$HOME" && mise install --dry-run)
+else (cd "$HOME" && mise install)
+fi
+
+step "Claude Code (claude:install)"
+task tasks/claude/install
+
+step "Claude's settings (claude:settings)"
+task tasks/claude/settings
+
+step "VS Code's extensions (vscode:install)"
+task tasks/vscode/install
+
+step "the check (doctor)"
+if [ "$dry_run" = true ]; then
+  say SKIP "doctor (dry run: nothing was installed)"
+else
+  "$root/config/mise/tasks/doctor"
+fi

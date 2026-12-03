@@ -8,7 +8,7 @@
 # file as config.local.toml. A repo's own mise.toml can pin other versions inside that repo.
 
 [tools]
-node = "26.8.2"  # Node.js, at the version Homebrew had on 2026-12-02 (Homebrew's copy stays until you OK removing it)
+node = "26.8.2"  # Node.js, at the version Homebrew had on 2026-12-02 (Homebrew's copy was removed in Task 25)
 bun = "1.3.14"   # bun, the JavaScript runtime, likewise
 
 # Global command-line tools: none yet. On 2026-12-02 `npm ls -g` listed only npm itself (it comes
