@@ -102,10 +102,10 @@ branch folder, use git, not jj. Run these inside a repo.
 
 | Keys | Does | Kind |
 |---|---|---|
-| `wt new <branch>` | a new branch (as `phil-<branch>`), its folder and its session; switches to it | mine |
+| `wt new <branch>` | a new branch folder (`phil-<branch>`) and its session; switches to it. In a jj repo it's a jj workspace off `trunk()`: push with `jj git push --named phil-<branch>=@` | mine |
 | `wt open [name]` | go to a branch folder's session, starting it if needed; fzf picks if the name isn't exact | mine |
 | `wt ls` | the branch folders: whether each session runs, whether files changed | mine |
-| `wt close [name]` | remove a branch folder and its branch, and end its session (asks first) | mine |
+| `wt close [name]` | remove a branch folder and end its session (asks first). jj: the folder goes to the Trash and its changes stay in `jj log` | mine |
 | `wt prune` | remove the branch folders whose work has merged (shows them, asks first) | mine |
 | `wt layout <name>` | this repo's sessions start `~/.config/tmuxinator/<name>.yml` | mine |
 | `claude -w <name> --tmux` | a quick one-off: Claude in a new worktree, in its own tmux session | default |

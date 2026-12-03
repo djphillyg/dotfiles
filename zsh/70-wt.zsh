@@ -1,5 +1,5 @@
-# 70-wt.zsh: `wt`, branch sessions. A branch session is a branch folder (a git worktree in
-# <main checkout>/.claude/worktrees/, where Claude Code puts its own) plus a tmux session that
+# 70-wt.zsh: `wt`, branch sessions. A branch session is a branch folder in
+# <main checkout>/.claude/worktrees/ plus a tmux session that
 # runs the layout in ~/.config/tmuxinator/default.yml: Claude on the left, yazi on the right, a
 # shell in window 2. Ported from Setup A's zsh/worktree.zsh.
 #
@@ -16,13 +16,24 @@
 #                      prune-merged-worktrees skill; shows them and asks first
 #   wt layout [name]   set (or show) the tmuxinator layout this repo's sessions start
 #
-# In a branch folder, use git, not jj: jj can't see a git worktree's edits (the jj skill says so).
+# A branch folder is a jj workspace in a jj repo, and a git worktree (where Claude Code puts its
+# own) in a plain git repo. In a jj workspace, use jj; in a git worktree, use git: jj can't see a
+# git worktree's edits. A jj workspace has no branch of its own: `wt ls` shows its name, and you
+# name the bookmark when you push (`jj git push --named phil-<slug>=@`).
 # Variables here are never called `path` or `status`: zsh ties `path` to $PATH, and `status` is $?.
 
-# _wt_main: the main checkout's folder, from inside it or from any of its branch folders. git's
-# common dir is the main checkout's .git, which every worktree shares.
+# _wt_jj: true in a jj repo (any of its workspaces), where branch folders are jj workspaces.
+_wt_jj() { jj root --ignore-working-copy >/dev/null 2>&1 }
+
+# _wt_main: the main checkout's folder, from inside it or from any of its branch folders. In jj,
+# that's the workspace named default. In git, the common dir is the main checkout's .git, which
+# every worktree shares.
 _wt_main() {
   local common
+  if _wt_jj; then
+    jj workspace root --name default --ignore-working-copy 2>/dev/null
+    return
+  fi
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
   print -r -- "${common:h}"
 }
@@ -46,9 +57,15 @@ _wt_default_branch() {
   fi
 }
 
-# _wt_list: one line per worktree, "<branch><Tab><folder>", the main checkout first. It reads
-# git's own list, so the ones Claude Code made are in it too.
+# _wt_list: one line per branch folder, "<branch><Tab><folder>", the main checkout first. In jj
+# it's each workspace's name and folder (default first); in git it's git's own worktree list, so
+# the ones Claude Code made are in it too.
 _wt_list() {
+  if _wt_jj; then
+    jj workspace list --ignore-working-copy -T 'name ++ "\t" ++ self.root() ++ "\n"' |
+      sort -t$'\t' -k1,1 | awk -F'\t' '$1 == "default" { print; next } { rest = rest $0 "\n" } END { printf "%s", rest }'
+    return
+  fi
   git worktree list --porcelain | awk '
     /^worktree / { dir = substr($0, 10); branch = "(detached)" }
     /^branch /   { branch = substr($0, 8); sub(/^refs\/heads\//, "", branch) }
@@ -95,6 +112,23 @@ _wt_resolve() {
   print -r -- "$sel"
 }
 
+# _wt_changed <name> <folder>: true if the branch folder has edits. jj: its working-copy change
+# isn't empty (jj -R snapshots that folder first, so new edits count). git: git status lists files.
+_wt_changed() {
+  if _wt_jj; then
+    [[ $(jj -R "$2" log -r @ --no-graph -T 'if(empty, "", "yes")' 2>/dev/null) == yes ]]
+  else
+    [[ -n $(git -C "$2" status --porcelain 2>/dev/null | head -1) ]]
+  fi
+}
+
+# _wt_unmerged <name>: jj only. The workspace's changes that aren't in trunk() and aren't empty,
+# one line each; nothing when all its work is in trunk.
+_wt_unmerged() {
+  jj log --ignore-working-copy --no-graph -r "(::\"$1\"@ ~ ::trunk()) ~ empty()" \
+    -T 'change_id.short() ++ "  " ++ if(description, description.first_line(), "(no description)") ++ "\n"' 2>/dev/null
+}
+
 # _wt_yes <question>: ask, and succeed only if the answer starts with y. It reads a whole line
 # (y, then Enter), so an answer can also come from a pipe.
 _wt_yes() {
@@ -114,7 +148,7 @@ _wt_start() {
       print -u2 "wt: tmuxinator isn't installed (it's in the Brewfile: mise run brew:install)"
       return 1
     fi
-    layout=$(git -C "$dir" config --get wt.layout) # `wt layout` sets it, per repo
+    layout=$(git -C "$(_wt_main)" config --get wt.layout 2>/dev/null) # `wt layout` sets it, per repo
     layout=${layout:-default}
     PROJECT_ROOT="$dir" PROJECT_NAME="$session" tmuxinator start "$layout" --no-attach || return 1
     # A layout whose name: doesn't read PROJECT_NAME starts a session under another name.
@@ -134,8 +168,8 @@ _wt_start() {
 _wt_new() {
   local branch=$1 main prefix found base dir
   [[ -n $branch ]] || { print -u2 "usage: wt new <branch>"; return 1 }
-  main=$(_wt_main) || { print -u2 "wt: not in a git repo"; return 1 }
-  prefix=$(git config --get wt.prefix)
+  main=$(_wt_main) || { print -u2 "wt: not in a git or jj repo"; return 1 }
+  prefix=$(git -C "$main" config --get wt.prefix 2>/dev/null)
   [[ -n $prefix && $branch != $prefix* ]] && branch=$prefix$branch # phil-, once
   # A branch that already has a folder: open that one instead of making another.
   found=$(_wt_list | awk -F'\t' -v b="$branch" '$1 == b { print $2; exit }')
@@ -144,10 +178,19 @@ _wt_new() {
     _wt_start "$found"
     return
   fi
+  dir="$main/.claude/worktrees/${branch//\//-}"
+  if _wt_jj; then
+    # jj: fetch, then a new workspace named for the folder, its first change on top of trunk()
+    # (origin's default branch). The main checkout isn't touched.
+    jj git fetch --quiet 2>/dev/null || print -u2 "wt: jj git fetch failed; starting from this Mac's copy of trunk()"
+    jj workspace add --quiet --name "${dir:t}" -r 'trunk()' -m "$branch" "$dir" || return 1
+    print "wt: workspace ${dir:t}; push it with: jj git push --named $branch=@"
+    _wt_start "$dir"
+    return
+  fi
   base=$(_wt_default_branch)
   [[ -n $base ]] || { print -u2 "wt: can't tell origin's default branch (git remote set-head origin --auto sets it)"; return 1 }
   git fetch --quiet origin "$base" || return 1 # start from origin's latest, not this Mac's copy
-  dir="$main/.claude/worktrees/${branch//\//-}"
   # -b: a new branch, at origin/<base>; the main checkout isn't touched. --no-track: its
   # upstream isn't origin/main; `git push` (push.default = current) pushes it under its own name.
   git worktree add --quiet --no-track -b "$branch" "$dir" "origin/$base" || return 1
@@ -156,7 +199,7 @@ _wt_new() {
 
 _wt_open() {
   local sel dir
-  _wt_main >/dev/null || { print -u2 "wt: not in a git repo"; return 1 }
+  _wt_main >/dev/null || { print -u2 "wt: not in a git or jj repo"; return 1 }
   sel=$(_wt_resolve "$1" "open>" autoselect) || return 1
   dir=${sel#*$'\t'}
   [[ -d $dir ]] || { print -u2 "wt: $dir is gone (git worktree prune drops it from the list)"; return 1 }
@@ -165,13 +208,13 @@ _wt_open() {
 
 _wt_ls() {
   local branch dir running changed
-  _wt_main >/dev/null || { print -u2 "wt: not in a git repo"; return 1 }
+  _wt_main >/dev/null || { print -u2 "wt: not in a git or jj repo"; return 1 }
   printf '%-30s %-8s %-8s %s\n' BRANCH SESSION CHANGED FOLDER
   _wt_list | while IFS=$'\t' read -r branch dir; do
     running=-
     tmux has-session -t "=$(_wt_session_name "$dir")" 2>/dev/null && running=running
     changed=-
-    [[ -n $(git -C "$dir" status --porcelain 2>/dev/null | head -1) ]] && changed=yes
+    _wt_changed "$branch" "$dir" && changed=yes
     printf '%-30s %-8s %-8s %s\n' "$branch" "$running" "$changed" "${dir/#$HOME/~}"
   done
 }
@@ -179,7 +222,7 @@ _wt_ls() {
 _wt_close() {
   local sel branch dir main session base delete=-d
   local -a force
-  main=$(_wt_main) || { print -u2 "wt: not in a git repo"; return 1 }
+  main=$(_wt_main) || { print -u2 "wt: not in a git or jj repo"; return 1 }
   sel=$(_wt_resolve "$1" "close>") || return 1
   branch=${sel%%$'\t'*}
   dir=${sel#*$'\t'}
@@ -188,6 +231,10 @@ _wt_close() {
     return 1
   fi
   session=$(_wt_session_name "$dir")
+  if _wt_jj; then
+    _wt_close_jj "$branch" "$dir" "$main" "$session"
+    return
+  fi
   # Changed files would be lost for good, so ask first.
   if [[ -n $(git -C "$dir" status --porcelain 2>/dev/null | head -1) ]]; then
     git -C "$dir" status --short
@@ -215,13 +262,61 @@ _wt_close() {
   print "wt: closed $branch"
 }
 
+# _wt_close_jj <name> <folder> <main> <session>: close a jj workspace. Nothing is lost: jj keeps
+# every change, so the work stays in `jj log` and can be picked up again with `jj new <change>`.
+# It asks first if the workspace has work that isn't in trunk(). The folder goes to the Trash
+# (it may hold ignored files, like a .env), and its last change is abandoned if it has no edits.
+_wt_close_jj() {
+  local name=$1 dir=$2 main=$3 session=$4 work cid leftover
+  jj -R "$dir" status >/dev/null 2>&1   # snapshot the folder's latest edits into its change first
+  work=$(_wt_unmerged "$name")
+  if [[ -n $work ]]; then
+    print -r -- "$work"
+    if ! (( ${WT_ASSUME_YES:-0} )) && ! _wt_yes "wt: $name has the changes above, not in trunk(). They stay in jj log. Close the folder?"; then
+      return 1
+    fi
+  fi
+  cid=$(jj log --ignore-working-copy --no-graph -r "\"$name\"@" -T 'change_id' 2>/dev/null)
+  leftover=$(jj log --ignore-working-copy --no-graph -r "\"$name\"@" -T 'if(empty, "yes")' 2>/dev/null)
+  [[ $PWD/ == $dir/* ]] && cd "$main" # never sit inside the folder being removed
+  jj -R "$main" workspace forget "$name" || return 1
+  [[ $leftover == yes && -n $cid ]] && jj -R "$main" abandon --quiet "$cid" 2>/dev/null
+  mv "$dir" ~/.Trash/"${dir:t}-$(date +%Y%m%d-%H%M%S)" || return 1 # to the Trash, not deleted
+  # Last, so that ending the session wt runs in doesn't cut it short.
+  tmux kill-session -t "=$session" 2>/dev/null
+  print "wt: closed $name (its folder is in the Trash; its changes stay in jj log)"
+}
+
+# wt prune in a jj repo: close every workspace (but default) whose work is all in trunk(), after
+# showing the list and asking once.
+_wt_prune_jj() {
+  local name dir
+  _wt_list | while IFS=$'\t' read -r name dir; do
+    [[ $name == default ]] && continue
+    [[ -z $(_wt_unmerged "$name") ]] && ! _wt_changed "$name" "$dir" && print -r -- "$name"$'\t'"$dir"
+  done > "${TMPDIR:-/tmp}/wt-prune.$$"
+  if [[ ! -s "${TMPDIR:-/tmp}/wt-prune.$$" ]]; then
+    print "wt: no workspace has all its work in trunk(); nothing to prune"
+    rm -f "${TMPDIR:-/tmp}/wt-prune.$$"; return 0
+  fi
+  print "wt: these workspaces have all their work in trunk():"
+  cut -f1 "${TMPDIR:-/tmp}/wt-prune.$$" | sed 's/^/  /'
+  if _wt_yes "wt: close them?"; then
+    while IFS=$'\t' read -r name dir; do
+      WT_ASSUME_YES=1 _wt_close_jj "$name" "$dir" "$(_wt_main)" "$(_wt_session_name "$dir")"
+    done < "${TMPDIR:-/tmp}/wt-prune.$$"
+  fi
+  rm -f "${TMPDIR:-/tmp}/wt-prune.$$"
+}
+
 # wt prune hands the decision to the prune-merged-worktrees skill's script, which checks each
 # branch folder's PR on GitHub: it removes only folders whose work is already in the default
 # branch, with no changes left. Its dry run shows the table; --apply does the REMOVE rows.
 _wt_prune() {
   local script=~/.claude/skills/prune-merged-worktrees/scripts/prune_worktrees.sh main dir
   local -a before
-  main=$(_wt_main) || { print -u2 "wt: not in a git repo"; return 1 }
+  main=$(_wt_main) || { print -u2 "wt: not in a git or jj repo"; return 1 }
+  if _wt_jj; then _wt_prune_jj; return; fi
   [[ -f $script ]] || { print -u2 "wt: no $script (the prune-merged-worktrees skill)"; return 1 }
   before=(${(f)"$(_wt_list | cut -f2)"}) # every folder, to see afterwards which went
   (cd "$main" && bash "$script") || return 1
@@ -237,13 +332,13 @@ _wt_prune() {
 # .git/config, which every branch folder shares and which is never committed.
 _wt_layout() {
   local current
-  _wt_main >/dev/null || { print -u2 "wt: not in a git repo"; return 1 }
+  _wt_main >/dev/null || { print -u2 "wt: not in a git or jj repo"; return 1 }
   if [[ -z $1 ]]; then
-    current=$(git config --get wt.layout)
+    current=$(git -C "$(_wt_main)" config --get wt.layout 2>/dev/null)
     print -r -- "${current:-default}"
     return 0
   fi
-  git config wt.layout "$1" || return 1
+  git -C "$(_wt_main)" config wt.layout "$1" || return 1
   print "wt: this repo's sessions now start the '$1' layout"
   [[ -f ~/.config/tmuxinator/$1.yml ]] ||
     print "wt: there's no ~/.config/tmuxinator/$1.yml yet; copy default.yml there to make one"
