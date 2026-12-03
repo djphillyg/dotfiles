@@ -4,7 +4,7 @@ The cheat sheet: every key you set up, and the app defaults worth learning. `pre
 opens it in a popup; `keys split` (from Task 23) searches it. Kind `mine` means one of this repo's
 config files binds it; `default` means the app does it out of the box.
 
-How keys are written: `prefix X` means press the tmux prefix (Ctrl+b for now), let go, then X.
+How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space, on trial in the lab), let go, then X.
 `Alt+←` means hold Alt (Option) and press the left arrow. `cmd+t` is a kitty or VS Code key.
 
 ## Learning now
@@ -40,6 +40,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+b for now), l
 | `prefix -` | split down, in the same folder | mine |
 | `prefix c` | a new window, in the same folder | mine |
 | `prefix z` | zoom the pane: fill the window, and back | default |
+| `prefix q` | show each pane's number for a moment; press a number to go to that pane | default |
 | `Alt+←` | go to the pane on the left | mine |
 | `Alt+→` | go to the pane on the right | mine |
 | `Alt+↑` | go to the pane above | mine |
@@ -56,6 +57,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+b for now), l
 | `prefix d` | leave tmux; it keeps running in the background | default |
 | `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
 | `prefix r` | reload tmux.conf | mine |
+| `prefix Ctrl+Space` | send a real Ctrl+Space to the program in the pane | mine |
 | `prefix ?` | this cheat sheet, in a popup (`q` closes it) | mine |
 | `prefix I` | install plugins added to tmux.conf (tpm) | mine |
 | `prefix U` | update the plugins (tpm) | mine |
