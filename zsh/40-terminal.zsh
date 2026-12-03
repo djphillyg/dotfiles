@@ -5,11 +5,11 @@
 # It can also come from outside the shell, for example `env TMUX_AUTOSTART=off` in kitty.conf
 # (the local zshrc loads after this file, so it's too late to set it there).
 #   pickup  rejoin the session left most recently with no window on it; if none, as `new`
-#           (picked in the lab, B9, 2026-12-03)
-#   new     a fresh session per window, starting in the folder you were last in
+#           (the lab's pick, B9; dropped 2026-12-03: it hid old sessions in new windows)
+#   new     a fresh session per window, starting in the folder you were last in (the default)
 #   attach  every window joins one session, named main
 #   off     never start tmux
-: ${TMUX_AUTOSTART:=pickup}
+: ${TMUX_AUTOSTART:=new}  # new: every kitty window or tab gets its own fresh session
 
 # Only a person's new terminal window starts tmux, so all of these have to be true:
 #   - the shell is interactive, with a terminal on both stdin and stdout (so a script's

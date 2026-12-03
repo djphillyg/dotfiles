@@ -13,7 +13,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix -`: split this pane down
 - `Alt+←`: go to the pane on the left (and `Alt+→`, `Alt+↑`, `Alt+↓`)
 - `prefix z`: zoom this pane in and out
-- `prefix d`: leave tmux; it keeps running, and a new kitty window picks it up again
+- `prefix d`: leave tmux; it keeps running, and `prefix s` from another session gets back to it
 - `prefix Space`: the next window (`prefix Backspace` the previous one)
 - `keys split down`: search this cheat sheet from any shell
 - `prefix ?`: this cheat sheet
