@@ -1,4 +1,21 @@
-# 80-help.zsh: `keys`, a search over the cheat sheet (KEYS.md).
+# 80-help.zsh: a tip in each new shell, and `keys`, a search over the cheat sheet (KEYS.md).
+#
+# The tip: one line, picked at random from KEYS.md's "Learning now" list and from the local
+# folder's `tips` file (one tip per line, for helpers that can't be named in the repo). It isn't
+# shown in Claude's shells, VS Code's terminal, or when the output isn't a terminal.
+if [[ -o interactive && -t 1 && -z ${CLAUDECODE:-} && $TERM_PROGRAM != vscode ]]; then
+  () {
+    local -a tips
+    # "- `prefix z`: zoom" lines under "## Learning now", without the "- " and the backticks
+    tips=(${(f)"$(awk '/^## Learning now/ { on = 1; next } /^## / { on = 0 }
+                       on && /^- / { sub(/^- /, ""); gsub(/`/, ""); print }' "$DOTFILES/KEYS.md" 2>/dev/null)"})
+    [[ -r ${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/tips ]] &&
+      tips+=(${(f)"$(grep -v '^[[:space:]]*$' "${LOCAL_OVERRIDES:-$HOME/.config/local-overrides}/tips")"})
+    (( $#tips )) && print -P "%F{cyan}tip:%f ${tips[RANDOM % $#tips + 1]//\%/%%}"  # %% : a % in a tip prints as is
+  }
+fi
+
+# keys:
 #
 #   keys               every key, in fzf: type to narrow, Enter prints the row you pick
 #   keys split down    starts with "split down" typed in, so the split-down row is on top

@@ -13,7 +13,9 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix -`: split this pane down
 - `Alt+←`: go to the pane on the left (and `Alt+→`, `Alt+↑`, `Alt+↓`)
 - `prefix z`: zoom this pane in and out
-- `prefix d`: leave tmux; it keeps running, and `tmux attach` comes back
+- `prefix d`: leave tmux; it keeps running, and a new kitty window picks it up again
+- `prefix Space`: the next window (`prefix Backspace` the previous one)
+- `keys split down`: search this cheat sheet from any shell
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -70,6 +72,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `click` | on a highlighted pane: clear the highlight and go back to live output | mine |
 | `double-click` | copy a word | mine |
 | `triple-click` | copy a line | mine |
+| `right-click` | the pane menu: tmux's own items, then split, new window, next window, switch session, cheat sheet, reload and every tmux key, each with its key | mine |
 | `wheel` | scroll the pane's history | default |
 
 A 🔴 in front of a window's name means the Claude in it is waiting for you: it asked for

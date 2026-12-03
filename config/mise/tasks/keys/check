@@ -126,6 +126,7 @@ if [ "$tmux_ok" = yes ]; then
     $0 == "double-click" { print "double-click\troot DoubleClick1Pane\tcopy-mode DoubleClick1Pane\tcopy-mode-vi DoubleClick1Pane"; next }
     $0 == "triple-click" { print "triple-click\troot TripleClick1Pane\tcopy-mode TripleClick1Pane\tcopy-mode-vi TripleClick1Pane"; next }
     $0 == "wheel"        { print "wheel\troot WheelUpPane"; next }
+    $0 == "right-click"  { print "right-click\troot MouseDown3Pane"; next }
     /^prefix /           { print $0 "\tprefix " norm(substr($0, 8)); next }
                          { print $0 "\troot " norm($0) }
   ' > "$tmp/tmux.rows" # "<as KEYS.md writes it> <TAB> <table key> [<TAB> <table key>…]"
