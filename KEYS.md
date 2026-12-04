@@ -13,7 +13,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix -`: split this pane down
 - `Alt+←`: go to the pane on the left (and `Alt+→`, `Alt+↑`, `Alt+↓`)
 - `prefix z`: zoom this pane in and out
-- `prefix d`: leave tmux; it keeps running, and `prefix s` from another session gets back to it
+- `prefix d`: leave tmux and close the kitty window; the session keeps running, and `prefix s` from another session gets back to it
 - `prefix Space`: the next window (`prefix Backspace` the previous one)
 - `keys split down`: search this cheat sheet from any shell
 - `prefix ?`: this cheat sheet
@@ -58,7 +58,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix w` | pick a window from a list | default |
 | `prefix s` | pick a session from a list | default |
 | `prefix X` | close this session, after asking | mine |
-| `prefix d` | leave tmux; it keeps running in the background | default |
+| `prefix d` | leave tmux, closing the kitty window; the session keeps running in the background | default |
 | `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
 | `prefix r` | reload tmux.conf | mine |
 | `prefix Ctrl+Space` | send a real Ctrl+Space to the program in the pane | mine |

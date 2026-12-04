@@ -575,6 +575,13 @@ Phil runs these after every phase (kickoff section 5).
   run from the pane's own Claude again. Fallback: have the hooks find their pane without
   `TMUX_PANE` (for example from the hook's `cwd`, matched to a pane running Claude), which can
   pick wrong when two Claudes share a folder.
+- **Claude can't reach the tmux server inside its sandbox (found 2026-12-03).** On this Mac the
+  sandbox is forced on by settings Phil can't change, and it blocks tmux's socket
+  (`/private/tmp/tmux-502/`), so every tmux command Claude runs (`list-sessions`, `send-keys`,
+  `capture-pane`, `new-session`) needs the sandbox off and a permission check. Decision: keep
+  the sandbox here and work within it. On a Mac without a forced sandbox, revisit: allow tmux's
+  socket folder in the sandbox settings so Claude can manage its own sessions, knowing that
+  anything that reaches the socket can type into every session.
 
 ## Notes for the next session
 
