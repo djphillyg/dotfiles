@@ -3,6 +3,10 @@
 # activate: turn on the Python virtual environment in this folder, making it first if needed.
 alias activate='if [ ! -d ".venv" ]; then python3 -m venv .venv && uv pip install ipykernel; fi && source .venv/bin/activate'
 
+# awake: keep the Mac and its screen awake for 12 hours (`awake off` stops, `awake status` asks).
+# The work is in tmux-awake.sh, so tmux's prefix A can run the same thing.
+alias awake='~/.config/tmux/tmux-awake.sh'
+
 # code: open VS Code; with no arguments, open the current folder.
 code() { command code "${@:-.}" }
 

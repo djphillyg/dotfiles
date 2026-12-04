@@ -61,6 +61,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix y` | copy a pane's ID (`%N`), for a skill that watches a pane: type to filter, Enter copies | mine |
 | `prefix $` | rename this session | default |
 | `prefix X` | close this session, after asking | mine |
+| `prefix A` | keep the Mac and its screen awake for 12 hours, or stop if it's on (the shell's `awake`) | mine |
 | `prefix d` | leave tmux, closing the kitty window; the session keeps running in the background, unless it was the last kitty window | default |
 | `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
 | `prefix r` | reload tmux.conf | mine |
@@ -95,6 +96,7 @@ names of the sessions that have one, before the time. Going to the window (`pref
 | `zi` | pick a folder you've used from a list (zoxide) | mine |
 | `claude` | resume this folder's last conversation; `claude --new` starts a new one | mine |
 | `clear` | clear the screen and the scrollback | mine |
+| `awake` | keep the Mac and its screen awake for 12 hours (the browser keeps running); `awake off` stops, `awake status` asks. Same as tmux `prefix A` | mine |
 | `Ctrl+a` | go to the start of the line | default |
 | `Ctrl+e` | go to the end of the line | default |
 | `Ctrl+u` | delete the whole line | default |
