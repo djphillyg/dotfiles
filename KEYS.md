@@ -149,7 +149,9 @@ The file browser: run `yazi` in a folder. Markdown files preview rendered (glow)
 
 ## micro
 
-The editor: `micro <file>`, and what git, jj and yazi open. Its keys are the usual ones.
+The editor: `micro <file>`, and what git, jj and yazi open. Its keys are the usual ones. Long
+lines wrap at word boundaries on screen (`softwrap` and `wordwrap` in its settings.json;
+`ctrl+e`, then `set softwrap off`, turns it off for a while).
 
 | Keys | Does | Kind |
 |---|---|---|

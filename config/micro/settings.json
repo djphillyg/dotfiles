@@ -11,5 +11,11 @@
     "colorscheme": "simple",
     // Click to place the cursor, drag to select, the wheel scrolls (micro's default, kept on).
     // Shift-drag in kitty still selects with kitty itself.
-    "mouse": true
+    "mouse": true,
+    // softwrap: a line longer than the pane shows on several screen lines instead of running off
+    // the right edge. Display only: the file still has one long line (no newlines are added).
+    // To turn it off for this session: ctrl+e, then `set softwrap off`.
+    "softwrap": true,
+    // wordwrap: with softwrap on, break between words, not in the middle of one.
+    "wordwrap": true
 }
