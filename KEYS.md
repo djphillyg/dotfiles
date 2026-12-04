@@ -13,7 +13,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix -`: split this pane down
 - `Alt+←`: go to the pane on the left (and `Alt+→`, `Alt+↑`, `Alt+↓`)
 - `prefix z`: zoom this pane in and out
-- `prefix d`: leave tmux and close the kitty window; the session keeps running, and `prefix s` from another session gets back to it
+- `prefix d`: leave tmux and close the kitty window; the session keeps running, and `prefix s` from another session gets back to it (but closing the last kitty window ends all of tmux)
 - `prefix Space`: the next window (`prefix Backspace` the previous one)
 - `keys split down`: search this cheat sheet from any shell
 - `prefix ?`: this cheat sheet
@@ -61,7 +61,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix y` | copy a pane's ID (`%N`), for a skill that watches a pane: type to filter, Enter copies | mine |
 | `prefix $` | rename this session | default |
 | `prefix X` | close this session, after asking | mine |
-| `prefix d` | leave tmux, closing the kitty window; the session keeps running in the background | default |
+| `prefix d` | leave tmux, closing the kitty window; the session keeps running in the background, unless it was the last kitty window | default |
 | `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
 | `prefix r` | reload tmux.conf | mine |
 | `prefix Ctrl+Space` | send a real Ctrl+Space to the program in the pane | mine |
@@ -70,7 +70,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix U` | update the plugins (tpm) | mine |
 | `prefix Alt+u` | remove plugins taken out of tmux.conf (tpm) | mine |
 | `prefix Ctrl+s` | save the sessions now (resurrect; continuum also saves every 15 minutes) | mine |
-| `prefix Ctrl+r` | bring the saved sessions back (resurrect) | mine |
+| `prefix Ctrl+r` | bring the saved sessions back (resurrect): quitting kitty saves them, then ends every session, and a new tmux starts empty | mine |
 | `drag` | select text: it's copied to the clipboard and stays highlighted | mine |
 | `click` | on a highlighted pane: clear the highlight and go back to live output | mine |
 | `double-click` | copy a word | mine |
