@@ -54,7 +54,19 @@ if [[ -o interactive && -t 0 && -t 1 && -z "$TMUX" && -z "${CLAUDECODE:-}" \
                          | sort -rn | head -1 | cut -d' ' -f2-)  # the folder of the last-used pane
       [[ -d "$_tmux_last_dir" ]] && cd -q -- "$_tmux_last_dir"
       unset _tmux_last_dir
-      exec tmux new-session -c "$PWD"   # a fresh session, in that folder, in this shell's place
+      # Name the session after the folder (dotfiles, then dotfiles-2, dotfiles-3 …) instead of
+      # tmux's bare numbers, so prefix s reads like a list of projects. Your home folder is
+      # "home". tmux turns . and : in a name into _, so this does too, before checking which
+      # names are taken (one list-sessions call, not one check per name).
+      _tmux_base=${${PWD:t}//[.:]/_}                      # the folder's name, tmux-safe
+      [[ "$PWD" == "$HOME" ]] && _tmux_base=home
+      _tmux_taken=$'\n'"$(tmux list-sessions -F '#{session_name}' 2>/dev/null)"$'\n'  # names in use, one per line
+      _tmux_name=$_tmux_base; _tmux_n=2
+      while [[ "$_tmux_taken" == *$'\n'"$_tmux_name"$'\n'* ]]; do  # taken: try the next number
+        _tmux_name=$_tmux_base-$_tmux_n; (( _tmux_n++ ))
+      done
+      unset _tmux_base _tmux_taken _tmux_n  # tidy up (exec replaces the shell anyway)
+      exec tmux new-session -s "$_tmux_name" -c "$PWD"   # a fresh, named session, in that folder, in this shell's place
       ;;
     attach)
       exec tmux new-session -A -s main  # join the session named main (made the first time), in this shell's place

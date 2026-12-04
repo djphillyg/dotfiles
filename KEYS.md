@@ -56,7 +56,10 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix n` | the next window | default |
 | `prefix p` | the previous window | default |
 | `prefix w` | pick a window from a list | default |
-| `prefix s` | pick a session from a list | default |
+| `prefix s` | pick a session: each row shows its ID (`$N`) and description; `→` opens its windows (`@N`) and panes (`%N`); `x` kills the highlighted one (not your own: use `prefix X`), `t` tags, `X` kills the tagged | mine |
+| `prefix D` | describe this session in a few words (shown in `prefix s` and `prefix y`; empty clears it) | mine |
+| `prefix y` | copy a pane's ID (`%N`), for a skill that watches a pane: type to filter, Enter copies | mine |
+| `prefix $` | rename this session | default |
 | `prefix X` | close this session, after asking | mine |
 | `prefix d` | leave tmux, closing the kitty window; the session keeps running in the background | default |
 | `prefix [` | scroll back with the arrow keys (`q` leaves) | default |
