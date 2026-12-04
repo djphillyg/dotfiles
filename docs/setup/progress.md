@@ -546,6 +546,16 @@ record's Decision column.
   `.nvmrc`. Nothing was uninstalled; Homebrew's node, bun, nvm, iTerm2 and the rest stay
   installed, listed in the local Brewfile, until Phil says to remove them (Task 25).
 
+- **2026-12-04:** the jj skill no longer lets an agent undo through the op log at all (no
+  `jj undo`, `jj op restore` or `jj op revert`), and says what jj is for here. A coworker's
+  experience: nearly every workspace problem they hit was an agent assuming it owned the op
+  log, running `jj undo`, and undoing another agent's operation in a different workspace, since
+  every workspace shares one log. The old rule allowed an undo when the agent looked alone, but
+  another agent can start between the check and the undo. Agents now fix forward (`jj restore`,
+  `abandon`, `rebase`, `squash`, the old content from `jj evolog`) and ask Phil when they can't.
+  The coworker's view, kept as the reason to use jj: workspaces are great and jj greater, but
+  the real benefit is rebasing and branch management, not the op log.
+
 ## Work check
 
 Phil runs these after every phase (kickoff section 5).

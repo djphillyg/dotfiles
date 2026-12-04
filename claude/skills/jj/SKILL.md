@@ -13,6 +13,16 @@ file is kept up to date with it. Run `jj --version` once. If jj rejects a flag
 or command used here, `jj <cmd> --help` is right and this file is stale: use
 the help output and say so in your final message.
 
+## What jj is for here
+
+The payoff is rebasing and branch management: descendants rebase by themselves
+when you rewrite a change, a conflict is recorded in the revision instead of
+stopping you, and changes move between revisions with `squash` and `split`.
+Lean on those. Workspaces are good too: each agent gets its own folder and its
+own `@` in one repo (`wt new` makes them). The op log is not a tool for agents
+here: it's shared by every workspace, so undoing through it is how one agent
+wipes out another's work (see "Workspaces and other agents").
+
 ## First: is this a jj repo?
 
 - If `git rev-parse --show-toplevel` succeeds and differs from `jj root`,
@@ -80,15 +90,22 @@ the help output and say so in your final message.
   `jj edit` one of those, and before rewriting a change (`squash --into`,
   `rebase`, `abandon`), check `jj log -r '<change>::'` for a `<name>@` among its
   descendants. If there is one, the change is shared: leave it alone and say so.
-- The op log is shared by every workspace, and each entry shows
-  `user@host <workspace>@`. Bare `jj undo` reverts the newest operation whoever
-  made it. Never run `jj undo` or `jj op restore` when `jj workspace list`
-  shows more than one workspace, or when the top of `jj op log` is not yours.
-  Prefer fixing forward with `jj restore`, `jj abandon`, `jj rebase`,
-  `jj squash`. If an undo is truly needed: `jj op log --limit 10`, find the
-  operation tagged with your workspace name (the `jj workspace list` row whose
-  path is `jj workspace root`), and revert exactly that one:
-  `jj op revert <op-id>`.
+- **Never undo through the op log**: no `jj undo`, `jj op restore` or
+  `jj op revert`, even when you think you're alone in the repo. The op log is
+  one log shared by every workspace, so its newest entry may be another
+  agent's, in another workspace, made a second ago; undoing it silently wipes
+  their work. This is the most common way workspaces go wrong: an agent
+  assumes it owns the log, undoes, and reverts someone else's operation.
+  Another agent can start between your check and your undo, so no check makes
+  it safe.
+  - Fix forward instead: `jj restore` (put files back from another revision),
+    `jj abandon` (drop a change), `jj rebase`, `jj squash`, `jj describe`.
+    Every revision you rewrote is still in `jj evolog <change>`, so its old
+    content is there to `jj restore --from <old-commit-id>`.
+  - Reading the op log is fine, for working out what happened:
+    `jj op log --limit 10` (each entry shows `user@host <workspace>@`).
+  - If fixing forward can't get it back, stop and ask the user. Show them the
+    `jj op log --limit 10` lines and say which one you'd revert; they decide.
 - `working copy is stale` means another workspace rewrote your `@`. jj will not
   run anything else until you run `jj workspace update-stale` explicitly; do
   that, then `jj st` to see what you now have.
