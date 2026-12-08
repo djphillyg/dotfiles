@@ -41,6 +41,10 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `cmd+plus` | bigger text, in every window until kitty quits | default |
 | `cmd+minus` | smaller text, likewise | default |
 | `cmd+w` | close this tmux window, after asking y/n (the same as `prefix &`) | mine |
+| `ctrl+shift+t` | a new tmux window, like `cmd+t` (kitty's own new-tab key, turned into tmux's) | mine |
+| `cmd+enter` | split right, in tmux (the same as `prefix \|`; kitty's own split, turned into tmux's) | mine |
+| `ctrl+shift+enter` | split right, in tmux, like `cmd+enter` | mine |
+| `ctrl+shift+w` | close this tmux window, after asking, like `cmd+w` | mine |
 | `ctrl+cmd+,` | reload kitty.conf | default |
 | `Shift+drag` | select text with kitty itself, past tmux | default |
 
