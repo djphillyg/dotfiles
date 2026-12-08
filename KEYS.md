@@ -23,6 +23,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix A`: keep the Mac awake for 12 hours (again to stop)
 - `mise run usage --review`: look at how you've used the setup this week, and pick an improvement
 - `right-click` in yazi: a menu for new file or folder, rename, copy, paste, Trash and more
+- `wt open`: in a branch, bring back its Claude + yazi layout if it's gone
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -121,7 +122,7 @@ branch folder, use git, not jj. Run these inside a repo.
 | Keys | Does | Kind |
 |---|---|---|
 | `wt new <branch>` | a new branch folder (`phil-<branch>`) and its session; switches to it. In a jj repo it's a jj workspace off `trunk()`: push with `jj git push --named phil-<branch>=@` | mine |
-| `wt open [name]` | go to a branch folder's session, starting it if needed; fzf picks if the name isn't exact | mine |
+| `wt open [name]` | go to a branch folder's session, starting it if needed, and bring back Claude (left) and yazi (right) if they're gone (in a fresh `work` window; nothing else is touched). No name: the branch you're in; otherwise fzf picks if the name isn't exact | mine |
 | `wt ls` | the branch folders: whether each session runs, whether files changed | mine |
 | `wt close [name]` | remove a branch folder and end its session (asks first). jj: the folder goes to the Trash and its changes stay in `jj log` | mine |
 | `wt prune` | remove the branch folders whose work has merged (shows them, asks first) | mine |

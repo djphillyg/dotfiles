@@ -138,18 +138,75 @@ _wt_yes() {
   [[ $reply == [yY]* ]]
 }
 
+# _wt_here: the _wt_list line for the branch you're in: the branch folder that holds this folder,
+# or else (inside tmux) the branch whose session this is. The main checkout doesn't count. Prints
+# nothing if neither.
+_wt_here() {
+  local main here line dir best=""
+  main=$(_wt_main) || return 1
+  here=${PWD:A}
+  while IFS= read -r line; do
+    dir=${${line#*$'\t'}:A}
+    [[ $dir == ${main:A} ]] && continue                       # the main checkout
+    if [[ $here == $dir || $here == $dir/* ]]; then best=$line; break; fi
+  done < <(_wt_list)
+  if [[ -z $best && -n $TMUX ]]; then                         # not in a branch folder: try the session
+    local session
+    session=$(tmux display-message -p '#{session_name}' 2>/dev/null)
+    while IFS= read -r line; do
+      dir=${line#*$'\t'}
+      [[ ${dir:A} == ${main:A} ]] && continue
+      [[ $(_wt_session_name "$dir") == $session ]] && { best=$line; break; }
+    done < <(_wt_list)
+  fi
+  [[ -n $best ]] && print -r -- "$best"
+}
+
+# _wt_ensure_work <session> <folder>: make the session's current window one with Claude on the
+# left and yazi on the right, both in the branch folder. If a window like that exists, it's
+# picked. If not (yazi was quit, which closes its pane, or the Claude pane went to another
+# folder), a fresh window named work is added the way default.yml builds it. Nothing already in
+# the session is closed, moved or resized.
+_wt_ensure_work() {
+  local session=$1 dir=${2:A} win ids cpane ypane
+  # A window counts when it has both: a Claude pane (the program shows as claude or as Claude's
+  # version number, like 2.1.339) and a yazi pane (yazi, or micro opened from yazi), each in the
+  # branch folder or below it.
+  win=$(tmux list-panes -s -t "=$session" -F '#{window_id}	#{pane_current_command}	#{pane_current_path}' 2>/dev/null |
+    awk -F'\t' -v d="$dir" '
+      index($3 "/", d "/") == 1 {
+        if ($2 ~ /^(yazi|micro)$/) y[$1] = 1
+        else if ($2 ~ /^(claude|[0-9]+\.[0-9]+\.[0-9]+)$/) c[$1] = 1
+      }
+      END { for (w in y) if (w in c) { print w; exit } }')
+  if [[ -z $win ]]; then
+    ids=$(tmux new-window -d -P -F '#{window_id} #{pane_id}' -t "=$session:" -n work -c "$dir") || return 1
+    win=${ids% *}; cpane=${ids#* }
+    ypane=$(tmux split-window -d -h -P -F '#{pane_id}' -t "$cpane" -c "$dir") || return 1
+    tmux send-keys -t "$cpane" claude Enter               # the claude function: resumes the folder's conversation
+    tmux send-keys -t "$ypane" yazi Enter                 # the file browser
+    tmux select-layout -t "$win" main-vertical            # Claude big on the left, as default.yml
+    tmux select-pane -t "$cpane"
+    print -r -- "wt: the layout was gone from $session, so it has a fresh work window (the old windows are as they were)"
+  fi
+  tmux select-window -t "$win"
+}
+
 # _wt_start <folder>: switch to the folder's session, starting the layout first if it isn't
-# running. Inside tmux it switches this client; outside, it attaches.
+# running; if it's running with the default layout, make sure Claude and yazi are there
+# (_wt_ensure_work). Inside tmux it switches this client; outside, it attaches.
 _wt_start() {
   local dir=$1 session layout
   session=$(_wt_session_name "$dir") || return 1
-  if ! tmux has-session -t "=$session" 2>/dev/null; then # = : this exact name, not a prefix
+  layout=$(git -C "$(_wt_main)" config --get wt.layout 2>/dev/null) # `wt layout` sets it, per repo
+  layout=${layout:-default}
+  if tmux has-session -t "=$session" 2>/dev/null; then # = : this exact name, not a prefix
+    [[ $layout == default ]] && _wt_ensure_work "$session" "$dir" # only the default layout is known
+  else
     if ! (( $+commands[tmuxinator] )); then
       print -u2 "wt: tmuxinator isn't installed (it's in the Brewfile: mise run brew:install)"
       return 1
     fi
-    layout=$(git -C "$(_wt_main)" config --get wt.layout 2>/dev/null) # `wt layout` sets it, per repo
-    layout=${layout:-default}
     PROJECT_ROOT="$dir" PROJECT_NAME="$session" tmuxinator start "$layout" --no-attach || return 1
     # A layout whose name: doesn't read PROJECT_NAME starts a session under another name.
     if ! tmux has-session -t "=$session" 2>/dev/null; then
@@ -200,7 +257,8 @@ _wt_new() {
 _wt_open() {
   local sel dir
   _wt_main >/dev/null || { print -u2 "wt: not in a git or jj repo"; return 1 }
-  sel=$(_wt_resolve "$1" "open>" autoselect) || return 1
+  if [[ -z $1 ]]; then sel=$(_wt_here); fi                    # no name: the branch you're in, if any
+  [[ -n $sel ]] || sel=$(_wt_resolve "$1" "open>" autoselect) || return 1
   dir=${sel#*$'\t'}
   [[ -d $dir ]] || { print -u2 "wt: $dir is gone (git worktree prune drops it from the list)"; return 1 }
   _wt_start "$dir"
