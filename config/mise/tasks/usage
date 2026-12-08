@@ -49,8 +49,21 @@ since=$(( $(date +%s) - days * 86400 ))       # the oldest timestamp that counts
 #   C <cd folder> <n>       folders cd'd into
 #   P <first two words> <n> pairs, for "typed the long way"
 counts=$(LC_ALL=C awk -v since="$since" '
-  function ok(w) { return w ~ /^[A-Za-z0-9._:\/~+@%,-]+$/ }   # a word safe to show
-  function cmdword(w) { return ok(w) && w ~ /^[A-Za-z_.~\/]/ && w ~ /[A-Za-z]/ }  # looks like a command, not stray terminal codes
+  # keyish: looks like a key or token, so never shown: a known token prefix, or 20+ characters
+  # that mix letters and digits.
+  function keyish(w) {
+    return w ~ /^(ghp_|gho_|ghs_|ghu_|github_pat_|sk-|xox[a-z]-|AKIA|ASIA|eyJ)/ ||
+           (length(w) >= 20 && w ~ /[A-Za-z]/ && w ~ /[0-9]/)
+  }
+  # cmdword: a first word safe to show: up to 24 of letters, digits and . _ / ~ + -, starting
+  # with a letter (or . ~ /), with a letter in it (stray terminal codes have none), and not keyish.
+  function cmdword(w) { return w ~ /^[A-Za-z_.~\/][A-Za-z0-9._\/~+-]*$/ && length(w) <= 24 && w ~ /[A-Za-z]/ && !keyish(w) }
+  # subcmd: a second word safe to show: a subcommand (lowercase letters and -, up to 20).
+  function subcmd(w) { return w ~ /^[a-z][a-z-]*$/ && length(w) <= 20 }
+  # task: a mise task name (lowercase, : _ -, up to 32).
+  function task(w) { return w ~ /^[a-z][a-z0-9:_-]*$/ && length(w) <= 32 && !keyish(w) }
+  # folder: the last part of a cd path, if it is safe to show.
+  function folder(w) { sub(/\/+$/, "", w); sub(/.*\//, "", w); return (w ~ /^[A-Za-z0-9._-]+$/ && length(w) <= 40 && w !~ /^\.+$/ && !keyish(w)) ? w : "" }
   !/^: [0-9]+:[0-9]+;/ { next }                                  # a continuation line: skip
   {
     t = substr($0, 3); sub(/:.*/, "", t)                         # the timestamp
@@ -65,12 +78,12 @@ counts=$(LC_ALL=C awk -v since="$since" '
       a = w[k]; b = (k + 1 <= n) ? w[k + 1] : ""; c = (k + 2 <= n) ? w[k + 2] : ""
       F[a]++
       name = a
-      if (a ~ /^(wt|jj|git|claude)$/ && ok(b) && b !~ /^-/) name = a " " b
-      if (a == "mise" && b == "run" && ok(c)) name = "mise run " c
+      if (a ~ /^(wt|jj|git|claude)$/ && subcmd(b)) name = a " " b
+      if (a == "mise" && b == "run" && task(c)) name = "mise run " c
       N[name]++
       if (a == "claude" && name != "claude") N["claude"]++         # claude with any arguments
-      if (a == "cd" && ok(b) && b !~ /^(-|\.|\.\.|\.\.\/|~|~\/|\/)$/ && b !~ /^(\.\.\/)+$/) C[b]++  # a named folder, not .. or ~
-      if (ok(b) && b !~ /^-/) P[a " " b]++
+      if (a == "cd" && (f = folder(b)) != "") C[f]++  # the folder name only, not .. or ~
+      if (subcmd(b)) P[a " " b]++                         # pairs only with a subcommand-like second word
     }
   }
   END {
@@ -146,6 +159,7 @@ report() {
   if [ -n "$sugg" ]; then printf '%b' "$sugg"; else echo "- Nothing stands out this time."; fi
 }
 
+umask 077 # the report and its folder: readable by you only
 mkdir -p "$outdir"
 previous=$(find "$outdir" -name "*.md" 2>/dev/null | grep -v "/$(date +%Y-%m-%d).md$" | sort | tail -n 1) # the last report before today
 report | tee "$out"
@@ -154,6 +168,8 @@ say WROTE "$(tilde "$out")"
 
 if [ "$review" = true ]; then
   # Claude starts in the repo with the brief, the report's path and the previous report's.
-  prompt=$(sed -e "s#@REPORT@#$out#g" -e "s#@PREVIOUS@#${previous:-none}#g" "$brief")
+  prompt=$(<"$brief")
+  prompt="${prompt//@REPORT@/$out}"              # bash's own replace: a # or & in a path is safe
+  prompt="${prompt//@PREVIOUS@/${previous:-none}}"
   cd "$root" && exec claude "$prompt"
 fi
