@@ -585,7 +585,13 @@ Phil runs these after every phase (kickoff section 5).
   run from the pane's own Claude again. Fallback: have the hooks find their pane without
   `TMUX_PANE` (for example from the hook's `cwd`, matched to a pane running Claude), which can
   pick wrong when two Claudes share a folder.
-- **Claude can't reach the tmux server inside its sandbox (found 2026-12-03).** On this Mac the
+- **Resolved 2026-12-08:** the local `claude-settings.json` has
+  `"sandbox": {"excludedCommands": ["tmux *"]}`, so a command that starts with `tmux` runs
+  outside the sandbox from the first try, and `claude/settings.json` allows the read-only tmux
+  commands with no prompt (`send-keys` and the rest still ask). Tested in
+  `.superpowers/run/51.sh`; design in `docs/superpowers/specs/2026-12-08-tmux-without-prompts-design.md`.
+  Scripts that call tmux inside them still run sandboxed and still need it off. The original note:
+  **Claude can't reach the tmux server inside its sandbox (found 2026-12-03).** On this Mac the
   sandbox is forced on by settings Phil can't change, and it blocks tmux's socket
   (`/private/tmp/tmux-502/`), so every tmux command Claude runs (`list-sessions`, `send-keys`,
   `capture-pane`, `new-session`) needs the sandbox off and a permission check. Decision: keep
