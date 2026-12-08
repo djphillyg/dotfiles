@@ -52,3 +52,4 @@ Each line under a day is one of:
 - new: kitty quits without asking "are you sure?"; its title bar shows the session, its description and what the pane is doing
 - new: `prefix j` jump to the next Claude waiting on you (a 🔴 window), in any session
 - new: `mise run doctor` fails if a new shell takes over 400 ms, and names the slow parts
+- new: `mise run usage` a weekly report of what you run, with suggestions; `--review` talks them over with a Claude

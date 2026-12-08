@@ -1,0 +1,159 @@
+#!/bin/bash
+#MISE description="Report how you use the setup (from your shell history), with suggestions; --review opens a Claude to talk them over"
+#USAGE flag "--days <n>" default="7" help="How many days back to look"
+#USAGE flag "--review" help="Then start Claude with the report, to pick and build an improvement"
+#USAGE flag "-n --dry-run" help="Say what it would read and write, and do nothing"
+# Reads zsh's history (oh-my-zsh timestamps each line: ": <epoch>:<secs>;<command>") and counts
+# what you ran in the last --days days. It never prints, saves or hands on a whole history line,
+# since a line can hold a key (export TOKEN=…): only command names, counts and the folders you
+# cd into, and any word with = $ ' " ? or the like is left out. The report prints here and is
+# saved in the local folder's usage/ (never the repo: folder names can name client work).
+set -uo pipefail # no -e: an empty count is an answer, not an error
+
+# Find this repo's root (the folder holding `manifest`) and load the shared helpers.
+root="$(cd "$(dirname "$0")" && pwd -P)"
+while [ -n "$root" ] && [ ! -f "$root/manifest" ]; do root="${root%/*}"; done # up one folder at a time
+# shellcheck source=lib/tasks.bash
+. "$root/lib/tasks.bash"
+
+days="${usage_days:-7}"                        # --days
+review="${usage_review:-false}"                # --review
+dry_run="${usage_dry_run:-false}"              # --dry-run
+hist="${HISTFILE:-$HOME/.zsh_history}"         # zsh's history file
+outdir="$LOCAL_OVERRIDES/usage"                # where reports are kept, one per day
+out="$outdir/$(date +%Y-%m-%d).md"             # today's report
+brief="$root/usage/review-prompt.md"           # what --review tells Claude
+case "$days" in ''|*[!0-9]*) echo "usage: --days takes a whole number of days" >&2; exit 2 ;; esac
+[ -r "$hist" ] || { echo "usage: can't read $(tilde "$hist")" >&2; exit 1; }
+
+if [ "$dry_run" = true ]; then
+  say READ "$(tilde "$hist") (the last $days days; command names and counts only)"
+  say WRITE "$(tilde "$out") (this report)"
+  [ "$review" = true ] && say START "claude, with $(tilde "$brief") and the report"
+  echo "(dry run: nothing was read or written)"
+  exit 0
+fi
+
+# The setup's own shell commands (KEYS.md's shell and branch-session tables), and every task in
+# the repo as "mise run <name>": tasks/claude/settings is claude:settings, keys/_default is keys.
+setup_cmds="wt new|wt open|wt ls|wt close|wt prune|wt layout|z|zi|keys|claude|awake|yazi|micro|glow"
+tasks=$(cd "$root" && find tasks config/mise/tasks -type f ! -name '.*' 2>/dev/null |
+  sed -e 's#^tasks/##' -e 's#^config/mise/tasks/##' -e 's#/_default$##' -e 's#/#:#g' | sort -u)
+
+since=$(( $(date +%s) - days * 86400 ))       # the oldest timestamp that counts
+
+# One pass over the history. Prints tagged counts, one per line, tab-separated:
+#   F <first word> <n>      every command's first word
+#   N <name> <n>            the name used for setup commands: "wt new", "mise run doctor", or
+#                           the first word for the rest
+#   C <cd folder> <n>       folders cd'd into
+#   P <first two words> <n> pairs, for "typed the long way"
+counts=$(LC_ALL=C awk -v since="$since" '
+  function ok(w) { return w ~ /^[A-Za-z0-9._:\/~+@%,-]+$/ }   # a word safe to show
+  function cmdword(w) { return ok(w) && w ~ /^[A-Za-z_.~\/]/ && w ~ /[A-Za-z]/ }  # looks like a command, not stray terminal codes
+  !/^: [0-9]+:[0-9]+;/ { next }                                  # a continuation line: skip
+  {
+    t = substr($0, 3); sub(/:.*/, "", t)                         # the timestamp
+    if (t + 0 < since) next
+    cmd = $0; sub(/^: [0-9]+:[0-9]+;/, "", cmd)
+    gsub(/&&|\|\||\||;/, "\n", cmd)                              # one piece per command
+    np = split(cmd, piece, "\n")
+    for (i = 1; i <= np; i++) {
+      n = split(piece[i], w, /[ \t]+/)
+      k = 1; while (k <= n && (w[k] == "" || w[k] ~ /=/ || w[k] ~ /^[({!]$/ || w[k] == "noglob" || w[k] == "command")) k++
+      if (k > n || !cmdword(w[k])) continue
+      a = w[k]; b = (k + 1 <= n) ? w[k + 1] : ""; c = (k + 2 <= n) ? w[k + 2] : ""
+      F[a]++
+      name = a
+      if (a ~ /^(wt|jj|git|claude)$/ && ok(b) && b !~ /^-/) name = a " " b
+      if (a == "mise" && b == "run" && ok(c)) name = "mise run " c
+      N[name]++
+      if (a == "claude" && name != "claude") N["claude"]++         # claude with any arguments
+      if (a == "cd" && ok(b) && b !~ /^(-|\.|\.\.|\.\.\/|~|~\/|\/)$/ && b !~ /^(\.\.\/)+$/) C[b]++  # a named folder, not .. or ~
+      if (ok(b) && b !~ /^-/) P[a " " b]++
+    }
+  }
+  END {
+    for (x in F) print "F\t" x "\t" F[x]
+    for (x in N) print "N\t" x "\t" N[x]
+    for (x in C) print "C\t" x "\t" C[x]
+    for (x in P) print "P\t" x "\t" P[x]
+  }' "$hist")
+
+# count <tag> <name>: how many times, 0 if never.
+count() { printf '%s\n' "$counts" | awk -F'\t' -v t="$1" -v k="$2" '$1 == t && $2 == k { print $3; f = 1 } END { if (!f) print 0 }'; }
+# top <tag> <min> <limit>: the most-run names with that tag, "  <n>  <name>".
+top() { printf '%s\n' "$counts" | awk -F'\t' -v t="$1" -v m="$2" '$1 == t && $3 >= m { printf "%6d  %s\n", $3, $2 }' | sort -rn | head -n "$3"; }
+
+# (Inside $( ), every case pattern starts with "(": bash 3.2 misreads the ")" otherwise.)
+report() {
+  local name n used="" unused="" unused_tasks="" sugg="" line cd_rows pair_rows learn
+  echo "# Usage: the last $days days (to $(date '+%Y-%m-%d %H:%M'))"
+  echo
+  echo "Only what you typed in a shell: commands Claude ran for you, and tmux keys, aren't in your history."
+  echo
+  echo "## 1. The setup's own commands"
+  while IFS= read -r name; do
+    n=$(count N "$name")
+    if [ "$n" -gt 0 ]; then used="$used$(printf '%6d  %s' "$n" "$name")"$'\n'
+    elif [ "${name#mise run }" != "$name" ]; then unused_tasks="$unused_tasks${unused_tasks:+, }${name#mise run }"
+    else unused="$unused  $name"$'\n'; fi
+  done < <(printf '%s\n' "$setup_cmds" | tr '|' '\n'; printf '%s\n' "$tasks" | sed 's/^/mise run /')
+  if [ -n "$used" ]; then printf '%s' "$used" | sort -rn; else echo "  none"; fi
+  echo
+  echo "## 2. Never used in these $days days"
+  [ -n "$unused" ] && printf '%s' "$unused"
+  [ -n "$unused_tasks" ] && printf '%s\n' "  mise run …: $unused_tasks" | fold -s -w 96 | sed '2,$s/^/    /'
+  [ -z "$unused$unused_tasks" ] && echo "  none"
+  echo
+  echo "## 3. Your most-run commands"
+  line=$(top F 1 15); if [ -n "$line" ]; then echo "$line"; else echo "  none"; fi
+  echo
+  echo "## 4. Typed the long way"
+  cd_rows=$(top C 10 10)
+  pair_rows=$(top P 10 40 | while IFS= read -r line; do
+    name=$(printf '%s\n' "$line" | sed -E 's/^ *[0-9]+  //') # the words, without the count
+    case "|$setup_cmds|" in (*"|$name|"*) continue ;; esac   # a setup command already
+    case "$name" in (cd\ *|mise\ run) continue ;; esac         # counted above / a task
+    echo "$line"
+  done | head -n 10)
+  [ -n "$cd_rows" ] && { echo "  cd to the same folder 10+ times:"; echo "$cd_rows"; }
+  [ -n "$pair_rows" ] && { echo "  the same two words 10+ times:"; echo "$pair_rows"; }
+  [ -z "$cd_rows$pair_rows" ] && echo "  none"
+  echo
+  echo "## 5. Learning loop (LEARNING.md \`new:\` lines)"
+  # shellcheck disable=SC2016 # the backticks are LEARNING.md's, not a command
+  learn=$(grep -E '^- new: ' "$root/LEARNING.md" 2>/dev/null | grep -oE '`[^`]+`' | tr -d '`' | sort -u |
+    while IFS= read -r name; do
+      case "$name" in
+        (prefix*|ctrl*|Ctrl*|Alt*|cmd*|shift*) ;;                 # a key: history can't see it
+        (mise\ run\ *|awake*|keys*|wt\ *|z|zi|claude*|yazi|micro)
+          # shellcheck disable=SC2086 # split into its words on purpose
+          set -- $name
+          [ "$1" = mise ] && name="$1 $2 $3" || name="$1${2:+ $2}"
+          case "|$setup_cmds|" in (*"|$1|"*) name="$1" ;; esac
+          n=$(count N "$name"); [ "$n" -gt 0 ] && echo "  used $n times, so it can be \`tried:\`: $name" ;;
+      esac
+    done)
+  if [ -n "$learn" ]; then echo "$learn"; else echo "  no shell command from them used yet"; fi
+  echo "  (keys like prefix j don't show in history: tell the coach or a review which you use)"
+  echo
+  echo "## 6. Suggestions"
+  [ -n "$unused" ] && sugg="$sugg- Never used: practise them with \`mise run coach\`, or say which to retire.\n"
+  [ -n "$cd_rows" ] && sugg="$sugg- The same cd again and again: \`z <last part of the folder>\` gets there in one step.\n"
+  [ -n "$pair_rows" ] && sugg="$sugg- The same two words again and again: an alias or a task could shorten them.\n"
+  printf '%s\n' "$learn" | grep -q 'tried' && sugg="$sugg- Mark the used \`new:\` keys as \`tried:\` in LEARNING.md.\n"
+  if [ -n "$sugg" ]; then printf '%b' "$sugg"; else echo "- Nothing stands out this time."; fi
+}
+
+mkdir -p "$outdir"
+previous=$(find "$outdir" -name "*.md" 2>/dev/null | grep -v "/$(date +%Y-%m-%d).md$" | sort | tail -n 1) # the last report before today
+report | tee "$out"
+echo
+say WROTE "$(tilde "$out")"
+
+if [ "$review" = true ]; then
+  # Claude starts in the repo with the brief, the report's path and the previous report's.
+  prompt=$(sed -e "s#@REPORT@#$out#g" -e "s#@PREVIOUS@#${previous:-none}#g" "$brief")
+  cd "$root" && exec claude "$prompt"
+fi

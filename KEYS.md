@@ -21,6 +21,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix y`: copy a pane's ID (`%N`) for a skill that watches it
 - `prefix X`: close this session, after asking
 - `prefix A`: keep the Mac awake for 12 hours (again to stop)
+- `mise run usage --review`: look at how you've used the setup this week, and pick an improvement
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -103,6 +104,7 @@ names of the sessions that have one, before the time. Going to the window (`pref
 | `claude` | resume this folder's last conversation; `claude --new` starts a new one | mine |
 | `clear` | clear the screen and the scrollback | mine |
 | `awake` | keep the Mac and its screen awake for 12 hours (the browser keeps running); `awake off` stops, `awake status` asks. Same as tmux `prefix A` | mine |
+| `mise run usage` | a report of what you've run this week: what you use, what you never touch, and suggestions (`--days 30` for longer; `--review` opens a Claude to pick an improvement and build it) | mine |
 | `Ctrl+a` | go to the start of the line | default |
 | `Ctrl+e` | go to the end of the line | default |
 | `Ctrl+u` | delete the whole line | default |
