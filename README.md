@@ -48,6 +48,40 @@ Code's extensions, writes Claude's settings, and ends with `doctor`.
 - Answer macOS's privacy prompts.
 - Open kitty once, so tpm installs the tmux plugins.
 
+## How this repo plugs into your Mac
+
+Each program reads its settings from a fixed place in your home folder (`~/.zshrc`,
+`~/.config/tmux/tmux.conf`, …). This repo puts a symlink at each of those places, pointing back
+into the repo, so editing a repo file changes the live setup at once:
+
+```
+~/.zshrc                  -> ~/repos/dotfiles/zsh/zshrc
+~/.config/tmux/tmux.conf  -> ~/repos/dotfiles/config/tmux/tmux.conf
+```
+
+- **`manifest`** lists every link, one row each, in one of three modes: `link` (the home path is
+  one link), `each` (the home folder stays real and each repo file in it is linked, so files an
+  app writes there, like tmux's plugins, stay out of the repo), or `seed` (copied once, then
+  yours). `mise run install` makes the links; it's safe to re-run.
+- **Not links:** `~/.claude/settings.json` is written by `mise run claude:settings` (the repo's
+  `claude/settings.json` merged with the local one), because Claude Code writes to it.
+  Programs come from the `Brewfile` (Homebrew) and `config/mise/config.toml` (mise).
+- **The local folder,** `~/.config/local-overrides/`, holds what's private or for one Mac. Repo
+  files load their local twin last, so it wins.
+- **`mise run setup`** does it all on a new Mac, in order: oh-my-zsh, the links, the local
+  folder, Homebrew, mise, Claude Code, Claude's settings, VS Code, then `mise run doctor`.
+
+A new kitty tab, step by step: zsh reads `~/.zshrc` (the repo's), whose first step,
+`zsh/tmux-start.zsh`, replaces it with tmux; tmux reads the repo's `tmux.conf` (your keys); the
+zsh inside tmux loads oh-my-zsh, the numbered files in `zsh/`, then the local `zshrc`.
+
+| You changed… | To pick it up |
+|---|---|
+| a config file already in the repo | reload that program: `prefix r` (tmux), `ctrl+cmd+,` (kitty), a new tab (zsh) |
+| a new file, or a `manifest` row | `mise run install` (`--dry-run` first) |
+| `claude/settings.json`, or the local one | `mise run claude:settings` |
+| the `Brewfile` | `mise run brew:install` |
+
 ## Every day
 
 | Command | What it does |
