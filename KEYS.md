@@ -16,6 +16,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix d`: leave tmux and close the kitty window; the session keeps running, and `prefix s` from another session gets back to it (but closing the last kitty window ends all of tmux)
 - `prefix Space`: the next window (`prefix Backspace` the previous one)
 - `keys split down`: search this cheat sheet from any shell
+- `prefix j`: jump to the next Claude waiting on you (a 🔴 window)
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -59,6 +60,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | `prefix s` | pick a session: each row shows its ID (`$N`) and description; `→` opens its windows (`@N`) and panes (`%N`); `x` kills the highlighted one (not your own: use `prefix X`), `t` tags, `X` kills the tagged | mine |
 | `prefix D` | describe this session in a few words (shown in `prefix s` and `prefix y`; empty clears it) | mine |
 | `prefix y` | copy a pane's ID (`%N`), for a skill that watches a pane: type to filter, Enter copies | mine |
+| `prefix j` | jump to the next window with a 🔴 (a Claude waiting on you), in any session; the flag comes off as you arrive | mine |
 | `prefix $` | rename this session | default |
 | `prefix X` | close this session, after asking | mine |
 | `prefix A` | keep the Mac and its screen awake for 12 hours, or stop if it's on (the shell's `awake`) | mine |
