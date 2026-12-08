@@ -34,6 +34,30 @@
     "pr": ""
   },
   "permissions": {
+    // Commands Claude may run with no prompt. These tmux commands only read: they list
+    // sessions, windows, panes, keys and clients, copy a pane's text, or print a value. Each is
+    // here twice, so it matches with no flags and with flags. Left out on purpose, so they still
+    // ask: send-keys (it types into a pane), kill-*, new-* and everything else that changes
+    // something; show-environment (it prints variables that can hold keys); and tmux -L <name>
+    // (-L default is your real server, so no pattern can allow only throwaway ones).
+    "allow": [
+      "Bash(tmux list-sessions)",
+      "Bash(tmux list-sessions *)",
+      "Bash(tmux list-windows)",
+      "Bash(tmux list-windows *)",
+      "Bash(tmux list-panes)",
+      "Bash(tmux list-panes *)",
+      "Bash(tmux list-keys)",
+      "Bash(tmux list-keys *)",
+      "Bash(tmux list-clients)",
+      "Bash(tmux list-clients *)",
+      "Bash(tmux capture-pane)",
+      "Bash(tmux capture-pane *)",
+      "Bash(tmux display-message)",
+      "Bash(tmux display-message *)",
+      "Bash(tmux show-options)",
+      "Bash(tmux show-options *)"
+    ],
     // Files that hold keys. Claude's own tools may not read or change them. (A shell command
     // still could; the global CLAUDE.md tells Claude not to.) Paths: **/ means "in any folder
     // below the one Claude works in"; //**/ means "in any folder at all", so a Claude working in
