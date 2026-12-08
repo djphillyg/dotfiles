@@ -24,6 +24,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `mise run usage --review`: look at how you've used the setup this week, and pick an improvement
 - `right-click` in yazi: a menu for new file or folder, rename, copy, paste, Trash and more
 - `wt open`: in a branch, bring back its Claude + yazi layout if it's gone
+- `cmd+t` / `cmd+w` / `cmd+1`…`cmd+9`: new, close and go to tmux windows (kitty's tab keys now work tmux's windows)
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -33,12 +34,13 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 | Keys | Does | Kind |
 |---|---|---|
 | `shift+enter` | send shift+enter's own code, so Claude gets "new line" inside tmux | mine |
-| `cmd+t` | a new tab, in the folder you're in | mine |
+| `cmd+t` | a new tmux window, in the folder you're in (the same as `prefix c`) | mine |
+| `cmd+1` … `cmd+9` | go to tmux window 1 … 9 (the same as `prefix 1` … `prefix 9`) | mine |
 | `cmd+n` | a new window, in the folder you're in | mine |
 | `cmd+k` | clear the screen and the scrollback | mine |
 | `cmd+plus` | bigger text, in every window until kitty quits | default |
 | `cmd+minus` | smaller text, likewise | default |
-| `cmd+w` | close this tab | default |
+| `cmd+w` | close this tmux window, after asking y/n (the same as `prefix &`) | mine |
 | `ctrl+cmd+,` | reload kitty.conf | default |
 | `Shift+drag` | select text with kitty itself, past tmux | default |
 

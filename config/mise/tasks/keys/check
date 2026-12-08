@@ -55,9 +55,18 @@ lower() { tr '[:upper:]' '[:lower:]'; }
 
 : > "$tmp/out"
 
-# --- kitty: `map <key> <action>` lines.
-rows kitty mine | lower > "$tmp/kitty.listed"
-rows kitty | lower > "$tmp/kitty.all"
+# --- kitty: `map <key> <action>` lines. A row written `cmd+1` … `cmd+9` stands for the nine keys.
+# expand: turns "<x>1 … <x>9" into <x>1, <x>2, … <x>9, one per line; other lines pass as they are.
+expand() {
+  awk -F' … ' 'NF == 2 && substr($1, 1, length($1) - 1) == substr($2, 1, length($2) - 1) &&
+                substr($1, length($1)) ~ /^[0-9]$/ && substr($2, length($2)) ~ /^[0-9]$/ {
+                  p = substr($1, 1, length($1) - 1)
+                  for (i = substr($1, length($1)) + 0; i <= substr($2, length($2)) + 0; i++) print p i
+                  next }
+              { print }'
+}
+rows kitty mine | lower | expand > "$tmp/kitty.listed"
+rows kitty | lower | expand > "$tmp/kitty.all"
 awk '$1 == "map" { print tolower($2) }' "$kitty_conf" > "$tmp/kitty.bound"
 compare kitty "$tmp/kitty.listed" "$tmp/kitty.bound" "$tmp/kitty.all" >> "$tmp/out"
 

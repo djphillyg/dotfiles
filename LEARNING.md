@@ -55,3 +55,4 @@ Each line under a day is one of:
 - new: `mise run usage` a weekly report of what you run, with suggestions; `--review` talks them over with a Claude
 - new: `right-click` in yazi: a menu of yazi's actions (new file or folder, rename, copy, paste, Trash, …), each showing its key
 - new: `wt open` with no name opens the branch you're in, and brings back Claude (left) and yazi (right) if they're gone
+- swapped: kitty tabs → tmux windows for `cmd+t`, `cmd+w` and `cmd+1`…`cmd+9` (two kitty tabs ended up mirroring one tmux session)
