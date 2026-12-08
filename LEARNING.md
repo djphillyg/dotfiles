@@ -57,3 +57,4 @@ Each line under a day is one of:
 - new: `wt open` with no name opens the branch you're in, and brings back Claude (left) and yazi (right) if they're gone
 - swapped: kitty tabs → tmux windows for `cmd+t`, `cmd+w` and `cmd+1`…`cmd+9` (two kitty tabs ended up mirroring one tmux session)
 - swapped: kitty's own tab, split and close keys (`ctrl+shift+t`, `cmd+enter`, `ctrl+shift+enter`, `ctrl+shift+w`) → the tmux window and split keys, so everything lives in tmux
+- new: `right-click` in a Claude pane shows the tmux menu (split, zoom, copy, paste) instead of going to Claude
