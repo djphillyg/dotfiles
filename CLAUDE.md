@@ -32,6 +32,11 @@ plan is `docs/superpowers/plans/2026-12-02-dotfiles-build.md`; build sessions st
 - **Version control is jj**, colocated with git: use jj, not git. New bookmarks are `phil-<slug>`.
   Push only when Phil asks; never move `main` or a non-`phil-` bookmark unless he says so.
 - **No attribution.** No "Co-Authored-By" line in commits, no "Generated with Claude Code" in PRs.
+- **Keep the learning loop up to date.** A change that adds or changes a key (or a command Phil
+  types) also, in the same change: adds its row to KEYS.md, puts it in KEYS.md's "Learning now"
+  list (the random tip in new shells reads that list), and adds `- new: <key> <what it does>` to
+  LEARNING.md under today's date. A key leaves "Learning now" only when Phil says he knows it
+  (then `- mastered: …`); never take one off on your own. There's no limit on the list's length.
 - **Tests.** `mise run test` runs shellcheck on every bash file in `tasks/`, `config/mise/tasks/`,
   `lib/`, `config/claude/hooks/` and `config/tmux/`, then `bats tests`. Tests never touch the real `~`: `tests/helpers.bash` gives each one
   an empty `HOME` and puts fake `tmux`, `tmuxinator`, `claude`, `brew` and `code` first on `PATH`.

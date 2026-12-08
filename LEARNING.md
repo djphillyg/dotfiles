@@ -9,6 +9,7 @@ Each line under a day is one of:
 - `- kept: …` one that stays
 - `- swapped: <old> → <new> (<why>)` one replaced by another
 - `- mastered: …` one you no longer need to look up
+- `- new: …` one set up for you that you haven't tried yet (it becomes `tried:` once you use it)
 
 ## 2026-12-02
 
@@ -35,3 +36,19 @@ Each line under a day is one of:
 - kept: the right-click menu; Task 24 adds its items there instead of a menu key
 - kept: Claude Code fullscreen mode (search with `Ctrl+o`, then `/`; lab row H10)
 - dropped: push notifications to the phone (it isn't on the work VPN; lab row H10)
+- new: `prefix D` describe this session in a few words (shown in `prefix s` and `prefix y`)
+- new: `prefix y` copy a pane's ID (`%N`), for a skill that watches a pane
+- new: `prefix X` close this session, after asking
+- new: the prompt shows the jj bookmark (`main`), not a commit hash
+
+## 2026-12-04
+
+- new: `prefix A`, or `awake` in the shell: keep the Mac and its screen on for 12 hours
+- new: quitting kitty saves the sessions, then ends them all (`prefix Ctrl+r` brings them back)
+
+## 2026-12-08
+
+- new: micro wraps long lines at word boundaries (`ctrl+e`, then `set softwrap off`, turns it off for a while)
+- new: kitty quits without asking "are you sure?"; its title bar shows the session, its description and what the pane is doing
+- new: `prefix j` jump to the next Claude waiting on you (a 🔴 window), in any session
+- new: `mise run doctor` fails if a new shell takes over 400 ms, and names the slow parts

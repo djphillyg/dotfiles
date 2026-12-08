@@ -17,6 +17,10 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix Space`: the next window (`prefix Backspace` the previous one)
 - `keys split down`: search this cheat sheet from any shell
 - `prefix j`: jump to the next Claude waiting on you (a 🔴 window)
+- `prefix D`: describe this session in a few words
+- `prefix y`: copy a pane's ID (`%N`) for a skill that watches it
+- `prefix X`: close this session, after asking
+- `prefix A`: keep the Mac awake for 12 hours (again to stop)
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
