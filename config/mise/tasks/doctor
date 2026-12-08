@@ -234,7 +234,32 @@ check_keys() {
   return 1
 }
 
-for section in links local leaks brew vscode mise claude keys; do
+# --- speed: a new shell starts within the budget. Every new kitty tab and `wt new` pays for it.
+# It times `zsh -i -c exit` (no terminal, so it doesn't start tmux): one cold run thrown away, then
+# five, and takes the middle one, so one slow moment doesn't fail it. Over budget, it prints the
+# slowest parts of startup from zsh's profiler (zshrc loads it when DOTFILES_ZPROF is set).
+check_speed() {
+  local budget="${DOTFILES_SHELL_BUDGET_MS:-400}" # the budget in ms (2026-12-08: ~175 warm)
+  local times mid
+  # zsh does the timing: bash 3.2 has no millisecond clock. -f: the timing zsh reads no setup.
+  times="$(zsh -fc 'zmodload zsh/datetime zsh/mathfunc  # the clock, and int()
+    for i in 0 1 2 3 4 5; do
+      s=$EPOCHREALTIME; zsh -i -c exit </dev/null >/dev/null 2>&1
+      (( i )) && print $(( int((EPOCHREALTIME - s) * 1000) ))  # run 0 is the cold one: skipped
+    done')"
+  mid="$(printf '%s\n' "$times" | sort -n | sed -n 3p)" # the middle of five
+  if [ -n "$mid" ] && [ "$mid" -le "$budget" ]; then
+    say OK "speed (a new shell starts in ${mid} ms; the budget is ${budget} ms)"
+    return 0
+  fi
+  echo "        the slowest parts of startup (zprof: calls, total ms, %, self ms, %, name):"
+  DOTFILES_ZPROF=1 zsh -i -c 'zprof' </dev/null 2>/dev/null |
+    awk '/^-+$/ { if (++rules == 2) exit } /^ *[0-9]+\)/ { print "        " $0 }' | head -n 6  # rows of the first table only
+  say OFF "speed (a new shell takes ${mid:-?} ms, over the ${budget} ms budget: speed up the part above)"
+  return 1
+}
+
+for section in links local leaks brew vscode mise claude keys speed; do
   echo "== $section"
   "check_$section" || { status=1; failed="$failed $section"; }
 done

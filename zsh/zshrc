@@ -2,6 +2,10 @@
 # It sets up oh-my-zsh, then loads the topic files in zsh/ in number order, then the local file
 # ~/.config/local-overrides/zshrc last, so this Mac's and this client's lines win.
 
+# Profiling, only when asked: doctor's speed check sets DOTFILES_ZPROF to see which parts of
+# startup are slow (zsh/zprof times each function; `zprof` prints the table). Off otherwise.
+[[ -n ${DOTFILES_ZPROF:-} ]] && zmodload zsh/zprof
+
 # DOTFILES: the repo this file lives in (the folder above zsh/), found through the link.
 export DOTFILES="${${(%):-%x}:A:h:h}"
 
