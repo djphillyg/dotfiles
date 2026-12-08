@@ -9,10 +9,11 @@
 #   kitty    the `mine` rows with the `map` lines in kitty.conf
 #   vs code  the `mine` rows with the "key" fields in vscode/keybindings.json
 #   yazi     the `mine` rows with the `on` fields in yazi's keymap.toml (and Enter, with the
-#            openers in yazi.toml, since that's where Enter's "open in micro" comes from)
+#            openers in yazi.toml, since that's where Enter's "open in micro" comes from, and
+#            right-click, with init.lua's Entity:click, which makes tmux.conf's yazi menu work)
 #   micro    the `mine` rows with the keys in micro's bindings.json
 # Overrides, to point it at other files: KEYS_FILE, TMUX_CONF, KITTY_CONF, VSCODE_KEYBINDINGS,
-# YAZI_KEYMAP, YAZI_CONF, MICRO_BINDINGS.
+# YAZI_KEYMAP, YAZI_CONF, YAZI_INIT, MICRO_BINDINGS.
 set -euo pipefail
 
 # Find this repo's root (the folder holding `manifest`) and load the shared helpers.
@@ -27,6 +28,7 @@ kitty_conf="${KITTY_CONF:-$DOTFILES/config/kitty/kitty.conf}"
 vscode_keys="${VSCODE_KEYBINDINGS:-$DOTFILES/vscode/keybindings.json}"
 yazi_keymap="${YAZI_KEYMAP:-$DOTFILES/config/yazi/keymap.toml}"
 yazi_conf="${YAZI_CONF:-$DOTFILES/config/yazi/yazi.toml}"
+yazi_init="${YAZI_INIT:-$DOTFILES/config/yazi/init.lua}"
 micro_keys="${MICRO_BINDINGS:-$DOTFILES/config/micro/bindings.json}"
 [ -r "$keys_file" ] || { echo "keys:check: can't read $keys_file" >&2; exit 2; }
 
@@ -74,6 +76,7 @@ rows yazi > "$tmp/yazi.all"
 { grep -o 'on[[:space:]]*=[[:space:]]*\(\[[^]]*\]\|"[^"]*"\)' "$yazi_keymap" || true; } |
   sed -e 's/^on[[:space:]]*=[[:space:]]*//' -e 's/[][",]/ /g' | awk '{ $1 = $1; print }' > "$tmp/yazi.bound"
 grep -q '^\[opener\]' "$yazi_conf" 2>/dev/null && echo Enter >> "$tmp/yazi.bound" # Enter's opener
+grep -q '^function Entity:click' "$yazi_init" 2>/dev/null && echo right-click >> "$tmp/yazi.bound" # the right-click menu
 compare yazi "$tmp/yazi.listed" "$tmp/yazi.bound" "$tmp/yazi.all" >> "$tmp/out"
 
 # --- micro: the keys of bindings.json ("Alt-b": "WordLeft"), after the // comment lines.

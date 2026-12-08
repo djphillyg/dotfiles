@@ -22,6 +22,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `prefix X`: close this session, after asking
 - `prefix A`: keep the Mac awake for 12 hours (again to stop)
 - `mise run usage --review`: look at how you've used the setup this week, and pick an improvement
+- `right-click` in yazi: a menu for new file or folder, rename, copy, paste, Trash and more
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
 - `Ctrl+r`: search your command history
@@ -152,6 +153,7 @@ The file browser: run `yazi` in a folder. Markdown files preview rendered (glow)
 | `c c` | copy this file's path | default |
 | `g h` | go home | default |
 | `Esc` | clear the selection or the search | default |
+| `right-click` | a menu of what yazi can do with the file you clicked: open, VS Code, new file or folder, rename, copy, cut, paste, copy path, Trash, find, hidden files; each item shows its key | mine |
 | `~` | all the keys | default |
 | `q` | quit yazi | default |
 
