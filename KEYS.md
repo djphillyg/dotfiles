@@ -24,6 +24,7 @@ How keys are written: `prefix X` means press the tmux prefix (Ctrl+Space), let g
 - `mise run usage --review`: look at how you've used the setup this week, and pick an improvement
 - `right-click` in yazi: a menu for new file or folder, rename, copy, paste, Trash and more
 - `wt open`: in a branch, bring back its Claude + yazi layout if it's gone
+- `Enter` in yazi: a text file opens in micro in a pane below yazi (`ctrl+q` closes it)
 - `cmd+t` / `cmd+w` / `cmd+1`…`cmd+9`: new, close and go to tmux windows (kitty's tab keys now work tmux's windows)
 - `prefix ?`: this cheat sheet
 - `shift+enter`: a new line in Claude's prompt, instead of sending it
@@ -141,7 +142,8 @@ The file browser: run `yazi` in a folder. Markdown files preview rendered (glow)
 
 | Keys | Does | Kind |
 |---|---|---|
-| `Enter` | open: a folder goes in; a text file opens in micro here (`ctrl+q` comes back) | mine |
+| `Enter` | open: a folder goes in; a text file opens in micro in a new pane below yazi (`ctrl+q` closes it; outside tmux, micro opens here) | mine |
+| `Shift+Enter` → micro here | open the text file in micro in yazi's own pane, the old way | mine |
 | `O` | open the file in VS Code | mine |
 | `Shift+Enter` | pick what to open the file with | default |
 | `↑` `↓` or `k` `j` | the previous or next file | default |

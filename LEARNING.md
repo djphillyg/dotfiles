@@ -59,3 +59,7 @@ Each line under a day is one of:
 - swapped: kitty's own tab, split and close keys (`ctrl+shift+t`, `cmd+enter`, `ctrl+shift+enter`, `ctrl+shift+w`) → the tmux window and split keys, so everything lives in tmux
 - new: `right-click` in a Claude pane shows the tmux menu (split, zoom, copy, paste) instead of going to Claude
 - new: the tmux bar is dark slate now: the current window is a blue tab, the others grey, the session cyan (`status-style` and `window-status-*` in tmux.conf)
+
+## 2026-12-09
+
+- new: `Enter` on a text file in yazi opens micro in a new pane below yazi, so yazi stays in view (`ctrl+q` closes it); `Shift+Enter` → micro here opens it in yazi's pane, as before

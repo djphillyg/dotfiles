@@ -8,11 +8,20 @@
 # `ya pkg install` installs what it lists on a new Mac.
 
 [opener]
-# edit: what Enter runs on a text file (yazi's own rules send text files to "edit"). It opens
-# micro in this same pane; yazi waits (block) and comes back when you quit micro with ctrl+q.
-# %s is the file under the cursor, or every selected file.
+# edit: what Enter runs on a text file (yazi's own rules send text files to "edit"). The first
+# entry is what Enter does; Shift+Enter ("Open with") lists both. %s is the file under the
+# cursor, or every selected file.
+#
+# "micro below": in tmux, split yazi's pane and open micro in a new pane under it, so yazi stays
+# in view above the file. -v splits top and bottom; -l 60% gives micro 60% of the height;
+# -t "$TMUX_PANE" splits yazi's own pane (tmux sets it in every pane), not the one you last
+# clicked; -c "$PWD" starts it in yazi's folder. The new pane gets the focus, and closes when
+# you quit micro (ctrl+q). Outside tmux there's nothing to split, so micro opens here instead.
+# block: yazi steps aside while this runs (for a moment in tmux; until micro quits outside it).
+# "micro here": the old way, micro in yazi's own pane; yazi comes back when you quit micro.
 edit = [
-	{ run = "micro %s", block = true, desc = "micro", for = "unix" },
+	{ run = 'if [ -n "$TMUX" ]; then tmux split-window -v -l 60% -t "$TMUX_PANE" -c "$PWD" micro %s; else micro %s; fi', block = true, desc = "micro below", for = "unix" },
+	{ run = "micro %s", block = true, desc = "micro here", for = "unix" },
 ]
 
 [plugin]
