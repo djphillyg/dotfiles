@@ -52,6 +52,11 @@ if [[ -o interactive && -t 0 && -t 1 && -z "$TMUX" && -z "${CLAUDECODE:-}" \
       # server yet, the session starts here.
       _tmux_last_dir=$(tmux list-clients -F '#{client_activity} #{pane_current_path}' 2>/dev/null \
                          | sort -rn | head -1 | cut -d' ' -f2-)  # the folder of the last-used pane
+      # No tmux running (kitty was quit, which ends tmux): use the folder tmux wrote down as it
+      # shut down (config/tmux/tmux-quit-when-alone.sh), so a fresh kitty starts where you left off.
+      _tmux_saved=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/last-dir
+      [[ -z "$_tmux_last_dir" && -r "$_tmux_saved" ]] && _tmux_last_dir=$(<"$_tmux_saved")
+      unset _tmux_saved
       [[ -d "$_tmux_last_dir" ]] && cd -q -- "$_tmux_last_dir"
       unset _tmux_last_dir
       # Name the session after the folder (dotfiles, then dotfiles-2, dotfiles-3 …) instead of

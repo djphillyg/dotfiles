@@ -30,6 +30,13 @@ clients=$(tmux list-clients 2>/dev/null | wc -l | tr -d ' ') # how many windows 
 save=~/.config/tmux/plugins/tmux-resurrect/scripts/save.sh
 if [ -x "$save" ]; then "$save" quiet; fi # a last snapshot, for prefix Ctrl+r later
 
+# Remember the folder you were last in, so the next kitty starts there (zsh/tmux-start.zsh reads
+# it). session_activity is when you last typed in a session; its active pane's folder is the one.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles" # the repo's state folder, outside the repo
+last=$(tmux list-sessions -F '#{session_activity} #{pane_current_path}' 2>/dev/null \
+         | sort -rn | head -1 | cut -d' ' -f2-) # newest session first; keep only its folder
+if [ -n "$last" ]; then mkdir -p "$state" && printf '%s\n' "$last" >"$state/last-dir"; fi
+
 # Every pane's program and all that it started, children's children too, as PIDs.
 # awk reads each process's parent from ps, starts from the pane PIDs, and keeps adding any
 # process whose parent is already on the list until no more are added.
